@@ -107,6 +107,7 @@ export class CombatEffects extends T.Group {
     f.group.scale.setScalar(0.1)
   }
   hit(pos: T.Vector3, rank: number, count: number) {
+    this.g.presentation?.hit(pos, rank)
     this.burst(pos, [0xffb54a, 0xf6cc7b, 0xff895a, 0xff5169, 0xdb86ff][rank], 0.68 + rank * 0.48)
     if (this.soundDelay <= 0) {
       const gain = Math.min(1, 12 / Math.max(1, pos.distanceTo(this.g.view.camera.position)))

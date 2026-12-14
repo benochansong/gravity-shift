@@ -381,7 +381,7 @@ test('four difficulties, six directions and final escape to unskipped credits', 
       run(1200)
       g.draw(1, 0.016)
       const sky = s.late!.art.sunset.visible
-      run(1850)
+      run(6400)
       return { clock, sky, seen: s.data.endingSeen, finished: s.data.finished, preview: s.data.previewClear }
     })
     expect(end).toEqual({

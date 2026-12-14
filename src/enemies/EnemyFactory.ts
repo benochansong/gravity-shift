@@ -1,11 +1,22 @@
+import { enemyArmor } from '../presentation/Armor'
 import * as T from 'three'
 import { Body, Sphere } from 'cannon-es'
 import { batch, box, metal, light, mesh, steel, trim, dark, glow } from '../utils/mesh'
 import { types, type Kind } from './EnemyConfig'
 import { EnemyBase } from './EnemyBase'
 import type { EnemyManager } from './EnemyManager'
-const templates = new Map<Kind, T.Group>()
-function model(kind: Kind) {
+function fallback(kind: Kind) {
+  const unit = new T.Group(),
+    lamp = new T.MeshBasicMaterial({ color: types[kind].color })
+  mesh(unit, new T.OctahedronGeometry(0.8), lamp).name = 'rotor'
+  mesh(unit, new T.SphereGeometry(0.15, 6, 4), light(0xffffff), 0, 0, 0.65).name = 'core'
+  mesh(unit, new T.OctahedronGeometry(0.8), lamp).name = 'far'
+  for (let i = 0; i < 4; i++)
+    box(unit, steel, ((i % 2) - 0.5) * 0.92, i < 2 ? 0.33 : -0.33, 0, 0.28, 0.4, 0.31).name = 'plate' + i
+  unit.scale.setScalar(types[kind].radius)
+  return unit
+}
+function model(kind: Kind, elite: boolean) {
   const root = new T.Group(),
     hull = new T.Group(),
     rotor = new T.Group()
@@ -85,6 +96,7 @@ function model(kind: Kind) {
     box(root, trim, 0, 0.2, 0.245, 0.56, 0.47, 0.08).name = 'plate0'
     box(root, lamp, 0, 0.16, -0.3, 0.38, 0.53, 0.14).name = 'plate1'
   }
+  enemyArmor(kind, elite, hull, rotor, paint, lamp)
   if (drone) hull.scale.y = 0.66
   rotor.name = 'rotor'
   root.add(batch(hull), batch(rotor))
@@ -113,8 +125,14 @@ export class EnemyFactory {
     const { m } = this,
       { g } = m,
       s = types[kind]
-    if (!templates.has(kind)) templates.set(kind, model(kind))
-    const root = templates.get(kind)!.clone()
+    const enhanced = !!g.stage?.late || !!g.cycle || !!g.stage?.elite(kind)
+    const elite = enhanced || (g.map === 'visual' && new URLSearchParams(location.search).has('elite'))
+    const key = kind + Number(elite)
+    const root = g.renderer.assets.instance(
+      key,
+      () => model(kind, elite),
+      () => fallback(kind),
+    )
     root.position.copy(p)
     g.renderer.scene.add(root)
     const o = g.physics.dynamic(root, new Sphere(s.radius), kind === 'Anchor' ? 0 : s.mass)
@@ -125,7 +143,7 @@ export class EnemyFactory {
         o,
         ++this.serial,
         Math.min(3, m.level.hp * (g.stage?.elite(kind) ? 1.45 : 1)),
-        !!g.stage?.late || !!g.cycle || !!g.stage?.elite(kind),
+        enhanced,
       ),
       b = e.body
     b.fixedRotation = true

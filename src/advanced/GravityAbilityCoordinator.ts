@@ -108,6 +108,8 @@ export class GravityAbilityCoordinator {
     return true
   }
   transition(v: GravityVolume) {
+    if (v.phase === 0) this.g.presentation?.cue(v.kind, v.focus, v.radius)
+    else if (v.phase === 3) this.g.presentation?.cue('burst', v.focus, v.radius)
     if (v.phase === 3) {
       if (v === this.hole) {
         this.combos.explode(v.source!)

@@ -49,7 +49,33 @@ export class CampaignManager {
   private stopped = false
   private message = ''
   private until = 0
-  private music = 0
+  get playing() {
+    return !!this.sequence.length
+  }
+  get opening() {
+    return (
+      this.playing &&
+      this.s.stage.id === 1 &&
+      !this.s.cp.zone &&
+      !this.over &&
+      this.objective.current !== 'exit'
+    )
+  }
+  get ending() {
+    return this.playing && this.s.stage.id === 10 && !!this.s.zone.timer && this.objective.current === 'exit'
+  }
+  get interval() {
+    return this.opening
+      ? 48 / this.sequence.length
+      : this.ending
+        ? 63 / this.sequence.length
+        : this.g.boss
+          ? 15 / this.sequence.length
+          : 2.65
+  }
+  get progress() {
+    return this.playing ? Math.min(1, this.elapsed / (this.sequence.length * this.interval)) : 0
+  }
   private notice = 0
   private over = false
   private stamp = ''
@@ -137,8 +163,26 @@ export class CampaignManager {
       this.persist()
       this.start()
     }
-    if (g.cycle || g.boss?.lab || data.seen.includes(key)) this.start()
-    else this.cut(lines, open)
+    if (
+      g.cycle ||
+      (g.boss?.lab && !new URLSearchParams(location.search).has('intro')) ||
+      data.seen.includes(key)
+    )
+      this.start()
+    else
+      this.cut(
+        stage.id === 1 && !cp.zone
+          ? [
+              'THE AGE OF GRAVITY　 /　 2187년, 도시는 하늘로 떠올랐다.',
+              'ABSOLUTE CONTROL　 /　 모든 중력을 통제하는 하나의 코어.',
+              'THE EXPERIMENT　 /　 ' + stage.story,
+              'THE ANOMALY　 /　 실험실의 중력이 역전됐다.',
+              'THE AWAKENING　 /　 ' + zone.radio,
+              'GRAVITY SHIFT',
+            ]
+          : lines,
+        open,
+      )
     this.loaded = performance.now()
   }
   private start() {
@@ -194,6 +238,7 @@ export class CampaignManager {
   skip() {
     if (!this.sequence.length) return
     this.sequence = []
+    this.g.player.model.visible = true
     this.cinema.hidden = true
     const fn = this.callback
     this.callback = undefined
@@ -279,7 +324,7 @@ export class CampaignManager {
   before() {
     if (this.sequence.length) {
       this.elapsed += config.step
-      if (this.g.input.consumeJump() || this.elapsed >= this.sequence.length * 2.65) this.skip()
+      if (this.g.input.consumeJump() || this.elapsed >= this.sequence.length * this.interval) this.skip()
       return true
     }
     if (this.stopped || this.mode?.paused) return true
@@ -323,30 +368,6 @@ export class CampaignManager {
       }
       if (hints[k]) this.tell(hints[k]!, 5)
       this.lastHint = this.time
-    }
-    if (this.time >= this.music && !this.g.boss?.run) {
-      const { stage, zone } = this.s,
-        fast = !!this.hazard.warning || this.g.battle!.engaged
-      this.music = this.time + (fast ? 0.52 : 1.3)
-      if (this.s.late) this.s.late.sound(this.g, this.time, fast)
-      const base = [87, 110, 55, 147, 65, 48, 82, 98, 41, 54][stage.id - 1]
-      const exterior = zone.name === 'OUTER SPACE WALK'
-      this.g.sound.tone(
-        base,
-        base * (fast ? 0.5 : 1.05),
-        0.04,
-        exterior ? 0.25 : 1.2,
-        stage.id === 3 ? 'sawtooth' : 'sine',
-      )
-      if (!exterior)
-        this.g.sound.tone(
-          base * [2, 3, 4, 3][Math.floor(this.time) % 4],
-          base * 2,
-          0.019,
-          0.55,
-          'triangle',
-          Math.sin(this.time),
-        )
     }
     return false
   }
@@ -489,7 +510,7 @@ export class CampaignManager {
       this.cut(stage.ending, () => {
         this.close()
         this.over = true
-        if (stage.id === 10 && this.elapsed >= stage.ending.length * 2.65) data.endingSeen = true
+        if (stage.id === 10 && this.elapsed >= 63) data.endingSeen = true
         cp.completed.push(...zone.goals.map((k) => cp.zone + '-' + k))
         this.session.settle()
         const r = result(data, t)
@@ -652,7 +673,7 @@ export class CampaignManager {
     const { g, s, objective: o } = this,
       camera = g.view.camera
     if (this.sequence.length) {
-      const u = this.elapsed / (this.sequence.length * 2.65)
+      const u = this.progress
       const opening = s.stage.id === 1 && !s.cp.zone && !this.over && o.current !== 'exit'
       camera.position.set(
         Math.sin(u * 3) * 8,
@@ -670,9 +691,10 @@ export class CampaignManager {
       }
       g.boss?.preview(u)
       s.capsule.scale.setScalar(1 + u * 0.1)
-      const index = Math.floor(this.elapsed / 2.65)
+      const index = Math.floor(this.elapsed / this.interval)
       if (index !== this.spoken) {
         this.spoken = index
+        g.sound.radio()
         if (ending) {
           const note = [196, 247, 294, 392, 440, 494, 392, 294, 196][index] ?? 196
           g.sound.tone(note, note, 0.06, 2.5, 'triangle')

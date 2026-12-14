@@ -1,3 +1,4 @@
+import { bossArmor } from '../presentation/Armor'
 import * as T from 'three'
 import * as C from 'cannon-es'
 import type { Game } from '../core/Game'
@@ -76,6 +77,7 @@ export class BossModel {
     if (id === 3 || id === 6) this.walker(id === 6)
     else if (id === 4) this.sky()
     else this.orb(id === 10)
+    bossArmor(this, id)
     this.root.position.set(0, this.altitude, -6)
     this.sync()
   }
@@ -455,6 +457,10 @@ export class BossModel {
     if (id >= 9) this.suit.rotation.z = t * (0.2 + b.index * 0.04)
     if (Math.floor(t * 4) !== Math.floor((t - dt) * 4)) {
       const detailed = this.quality.selectedIndex !== 0 && this.pos.distanceToSquared(player) < 36 * 36
+      for (const p of this.parts) {
+        const details = p.node.getObjectByName('machining')
+        if (details) details.visible = detailed
+      }
       for (const ring of this.rings) for (const fin of ring.children) fin.visible = detailed
     }
     this.stagger = Math.max(0, this.stagger - dt)

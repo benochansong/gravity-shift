@@ -1,3 +1,4 @@
+import { prefs } from '../presentation/Settings'
 import { arenas } from '../mastery/CombatBalanceConfig'
 import type { Game } from '../core/Game'
 import { config } from '../config/GameConfig'
@@ -53,6 +54,7 @@ export class CombatSystem {
       for (const o of g.physics.objects) o.bounds = g.city.bounds
     }
     this.abilities.onCast = (type, power, o) => {
+      this.g.presentation?.cue(type, undefined, type === 'wave' ? 9 : 3)
       this.fx.cast(type, power, o)
       this.g.enemies?.cast(type)
       if (type === 'wave' && power === 1 && !this.fx.reduced) this.slow = 0.085
@@ -146,7 +148,8 @@ export class CombatSystem {
   before() {
     const dt = config.step
     this.slow -= dt
-    this.g.loop.timeScale = this.g.battle?.noSlow ? 1 : this.slow > 0 ? 0.38 : (this.g.battle?.speed ?? 1)
+    this.g.loop.timeScale =
+      !prefs.slow || this.g.battle?.noSlow ? 1 : this.slow > 0 ? 0.38 : (this.g.battle?.speed ?? 1)
     this.abilities.step(dt)
     this.abilities.impact.capture(dt)
   }

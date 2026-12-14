@@ -6,7 +6,7 @@ export class Motion extends T.Group {
   private ghosts: T.Group[] = []
   private trail: T.Points<T.BufferGeometry, T.PointsMaterial>
   private timer = 0
-  constructor(model: T.Group) {
+  constructor(model: T.Group & { color?: number }) {
     super()
     const geom = new T.BufferGeometry()
     geom.setAttribute('position', new T.BufferAttribute(new Float32Array(90 * 3), 3))
@@ -19,7 +19,7 @@ export class Motion extends T.Group {
     for (let i = 0; i < 3; i++) {
       const ghost = new T.Group()
       const mat = new T.MeshBasicMaterial({
-        color: 0x35f5ff,
+        color: model.color ?? 0x35f5ff,
         transparent: true,
         depthWrite: false,
         opacity: 0.13 - i * 0.035,

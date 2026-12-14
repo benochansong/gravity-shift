@@ -174,6 +174,7 @@ export class GravityFieldManager {
       kind === 'zero' ? spec.lifetime + this.g.upgrades.zero : undefined,
     )
     this.fields.push(f)
+    this.g.presentation?.cue(kind, f.center, f.radius)
     if (kind === 'local') {
       this.charges--
       if (!this.cooldown.local) this.cooldown.local = spec.cooldown

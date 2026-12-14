@@ -1,3 +1,4 @@
+import { prefs } from '../presentation/Settings'
 import * as T from 'three'
 import type { GravityAbilityCoordinator } from './GravityAbilityCoordinator'
 import { advancedConfig as cfg, holePhases, collapsePhases } from './AdvancedCombatConfig'
@@ -120,7 +121,10 @@ export class AdvancedCombatEffects {
     const { hole: h, shield: s, collapse: u, g } = this.a
     const v = u.running ? u : h
     const low = g.combat!.fx.reduced
-    const quality = low ? 0 : this.quality.selectedIndex
+    const quality =
+      low || !prefs.effects
+        ? 0
+        : Math.min(this.quality.selectedIndex, prefs.particles, g.presentation?.pipeline.quality ?? 2)
     this.core.visible = h.active
     this.star.visible = u.active
     this.range.visible = v.active

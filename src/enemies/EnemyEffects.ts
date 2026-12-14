@@ -1,3 +1,4 @@
+import { prefs } from '../presentation/Settings'
 import { arenas, balance } from '../mastery/CombatBalanceConfig'
 import * as T from 'three'
 import { get } from '../ui/HUD'
@@ -47,7 +48,7 @@ export class EnemyEffects {
   private next = 0
   private voice = 0
   private frame = 0
-  private scale = 1
+
   private frustum = new T.Frustum()
   private matrix = new T.Matrix4()
   private sphere = new T.Sphere(new T.Vector3(), 2.6)
@@ -97,22 +98,17 @@ export class EnemyEffects {
     this.spare.push(s)
   }
   sound(e: EnemyBase, event: 'spawn' | 'warn' | 'fire' | 'death' | 'special' | 'step') {
-    const { g, time, player } = this.m
+    const { g, time } = this.m
     if (this.voice > time && this.voice - time < 0.12) return
     this.voice = time + 0.052
-    const freq = e.spec.tone,
-      pan = cameraPoint
-        .copy(e.pos)
-        .sub(player)
-        .normalize()
-        .dot(z.clone().set(1, 0, 0).applyQuaternion(g.view.camera.quaternion))
+    const freq = e.spec.tone
     g.sound.tone(
       freq,
       event === 'death' || event === 'step' ? 42 : event === 'fire' ? freq * 0.4 : freq * 2,
-      0.06 / (1 + e.pos.distanceTo(player) * 0.055),
+      0.06 * g.sound.position(e.pos),
       event === 'warn' ? 0.36 : 0.2,
       event === 'special' ? 'sawtooth' : 'triangle',
-      pan,
+      g.sound.pan,
     )
   }
   animate(e: EnemyBase, debug: boolean, dt: number) {
@@ -120,7 +116,7 @@ export class EnemyEffects {
     const s = this.slots.get(e)!,
       root = e.object.model,
       dist = e.pos.distanceTo(player)
-    const far = dist > 30 && !debug
+    const far = dist > [14, 23, 30][prefs.detail] && !debug
     const close = dist < 16 || debug || !!e.attack
     this.sphere.center.copy(e.pos)
     root.visible = this.frustum.intersectsSphere(this.sphere)
@@ -203,16 +199,6 @@ export class EnemyEffects {
     )
     const renderer = g.renderer.gl
     const shadows = renderer.shadowMap
-    const scale =
-      m.units.size >= 20 && g.destruction!.debris.fragments.size >= 80
-        ? 0.85
-        : m.units.size < 15 || g.destruction!.debris.fragments.size < 50
-          ? 1
-          : this.scale
-    if (scale !== this.scale || renderer.getPixelRatio() !== scale * Math.min(devicePixelRatio, 1.6)) {
-      this.scale = scale
-      renderer.setPixelRatio(scale * Math.min(devicePixelRatio, 1.6))
-    }
     shadows.autoUpdate = m.units.size < 15
     if (!shadows.autoUpdate) shadows.needsUpdate = this.frame++ % 3 === 0
     for (const e of m.units.values()) this.animate(e, debug, dt)

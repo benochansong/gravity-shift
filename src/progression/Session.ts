@@ -56,7 +56,6 @@ export class Session {
     this.toast.id = 'unlock'
     this.status.id = 'growth-strip'
     document.body.append(this.toast, this.status)
-    g.player.suit.skin(p.skin)
     this.local = p.deadlines.map((x) => Math.max(0, (x - Date.now()) / 1000))
   }
   add(name: string, n = 1) {

@@ -1,3 +1,6 @@
+import { visualLab } from '../presentation/VisualLab'
+import { Presentation } from '../presentation/Presentation'
+import { restoreQuality } from '../presentation/Settings'
 import { classic, project } from '../progression/Modes'
 import { derive } from '../progression/Profile'
 import { BossManager } from '../boss/BossManager'
@@ -49,7 +52,11 @@ export class Game {
   readonly stage = this.progress ? new StageLoader(this.progress, this.trial, this.cycle) : undefined
   readonly campaign?: CampaignManager
   readonly city =
-    this.stage || this.map === 'city' || this.map === 'warzone' || this.map === 'mastery'
+    this.stage ||
+    this.map === 'city' ||
+    this.map === 'visual' ||
+    this.map === 'warzone' ||
+    this.map === 'mastery'
       ? new DestructionCity(
           this.renderer.scene,
           this.physics,
@@ -71,7 +78,12 @@ export class Game {
   readonly fields?: GravityFieldManager
   readonly combat?: CombatSystem
   readonly arena = this.lab ?? this.combatLab ?? new TestArena(this.renderer.scene, this.physics)
-  readonly player = new Player(this.physics)
+  readonly player = new Player(
+    this.physics,
+    this.map === 'visual'
+      ? Math.max(0, Math.min(5, Math.trunc(Number(new URLSearchParams(location.search).get('skin')) || 0)))
+      : this.disk?.growth.skin,
+  )
   readonly shadows = new ContactShadows(this.physics, this.player)
   readonly view = new PlayerCamera()
   readonly controller = new PlayerController(this.upgrades)
@@ -91,7 +103,9 @@ export class Game {
   paused = false
   target = -1
 
+  readonly presentation: Presentation
   constructor(boss?: BossPort) {
+    restoreQuality()
     this.renderer.scene.add(this.player.model, this.wave, this.motion, this.shadows)
     if (this.lab) {
       this.player.bounds = { x: 24, y: 44, z: 54 }
@@ -188,11 +202,17 @@ export class Game {
       this.physics.collisions.bossLimit = (o, d, t) => this.boss!.cameraLimit(o, d, t)
     }
     if (this.stage) this.campaign = new CampaignManager(this, this.stage, boss ?? this.boss)
+    this.presentation = new Presentation(this, this.listeners.signal)
+    if (this.map === 'visual') visualLab(this, this.listeners.signal)
     this.draw(1, 0)
     this.loop.start()
   }
 
   private handle(code: string) {
+    if (this.map === 'visual' && code === 'KeyR') {
+      location.reload()
+      return
+    }
     if (this.campaign?.action(code)) return
     if (this.enemies?.done && code === 'Escape') return
     if (this.battle?.hud.action(code) || this.enemies?.action(code)) return
@@ -213,7 +233,7 @@ export class Game {
       this.fields?.combos?.dashed()
       this.advanced?.combos.dashed()
       this.destruction?.combat.dash()
-      this.sound.tone(840, 58, 0.09, 0.32, 'triangle')
+      this.presentation.cue('dash', undefined, 2)
     }
     if (code === 'F2') get('stats').click()
     if (code === 'KeyM') {
@@ -228,6 +248,7 @@ export class Game {
   pause(value: boolean, settings = false) {
     if (this.paused === value) return
     this.paused = value
+    if (value) this.sound.silence()
     this.input.clear()
     if (value) {
       this.fields?.cancel()
@@ -266,6 +287,7 @@ export class Game {
     this.wave.scale.setScalar(1)
     this.hud.direction()
     this.wave.start(this.player.model, gravity.up)
+    this.presentation.cue('shift', undefined, 4)
     this.sound.play()
   }
 
@@ -310,6 +332,7 @@ export class Game {
     this.view.reset()
     this.wave.visible = false
     this.motion.reset()
+    this.presentation?.reset()
     this.enemies?.reset()
     this.battle?.reset()
     this.player.suit.action = ''
@@ -370,6 +393,14 @@ export class Game {
 
   draw(alpha: number, dt: number) {
     this.player.sync(alpha)
+    const suit = this.player.suit
+    suit.holding = !!this.combat?.abilities.held
+    suit.charging = !!this.combat?.abilities.charging || !!this.fields?.chargeTime
+    suit.orbit = !!this.advanced?.shield.active
+    suit.lean = Number(this.input.keys.has('KeyD')) - Number(this.input.keys.has('KeyA'))
+    if (this.controller.surf) suit.action = 'GRAVITY_SURF'
+    if (this.advanced?.collapse.active) suit.cue('collapse')
+    if (this.enemies && this.enemies.damage.health <= 0) suit.cue('death')
     this.player.pose(this.view.heading, dt)
     for (const object of this.physics.objects) object.sync(alpha)
     this.shadows.update()
@@ -389,7 +420,7 @@ export class Game {
     this.battle?.hud.update(dt)
     this.campaign?.draw()
     this.boss?.hud.draw()
-    this.renderer.gl.render(this.renderer.scene, this.view.camera)
+    this.presentation.render(dt)
   }
 
   dispose() {
@@ -402,6 +433,7 @@ export class Game {
     this.fields?.reset()
     this.listeners.abort()
     this.input.dispose()
+    this.presentation.dispose()
     this.sound.dispose()
     this.renderer.dispose()
     for (const b of [...this.physics.world.bodies]) this.physics.world.removeBody(b)

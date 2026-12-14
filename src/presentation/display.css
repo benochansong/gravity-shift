@@ -1,0 +1,185 @@
+body.contrast #waypoint {
+  color: #fff200;
+}
+body.contrast #vitals,
+body.contrast #mission {
+  background: #000e;
+  color: white;
+}
+#av-meter {
+  position: fixed;
+  z-index: 25;
+  right: 1rem;
+  top: 48%;
+  background: #031020ea;
+  color: #9ffff4;
+  font: 12px/1.5 monospace;
+  padding: 12px;
+  pointer-events: none;
+}
+dialog:has(.av-settings) {
+  max-height: 92dvh;
+  overflow: auto;
+  scrollbar-color: #498692 #081425;
+}
+.av-settings summary {
+  cursor: pointer;
+  padding: 14px 0;
+  color: #74ffee;
+  font-weight: 800;
+}
+.av-settings output {
+  color: #79e2fa;
+  font: 12px monospace;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.av-settings input[type='range'] {
+  width: 38%;
+}
+.av-settings p {
+  margin-bottom: 0;
+  color: #90cafa;
+  font-weight: bold;
+}
+body.home {
+  background:
+    radial-gradient(ellipse at 78% 15%, #253b70, transparent 39%),
+    linear-gradient(164deg, #030917 10%, #142848 38%, #040816 70%);
+}
+.home #orbit {
+  pointer-events: none;
+}
+.home #campaign-menu {
+  position: relative;
+  background:
+    linear-gradient(0deg, #040619db, transparent 64%), linear-gradient(100deg, #040919 2%, transparent 75%);
+  padding: 6vh 6vw;
+  scrollbar-color: #448aaa #081528;
+}
+.home #campaign-menu h1 {
+  font-size: clamp(40px, 6.05vw, 124px);
+  margin: 20px 0;
+  letter-spacing: -0.07em;
+  text-shadow: 0 9px 40px #07182b;
+}
+.home #campaign-menu em {
+  color: #75fff5;
+  text-shadow: 0 2px 36px #56eaff55;
+}
+.home #campaign-menu .menu-copy {
+  padding-left: 1.65vw;
+  border-left: 4px solid #80fff4;
+  margin-bottom: 10vh;
+}
+.home #campaign-menu .menu-copy small {
+  letter-spacing: 0.24em;
+  color: #bee9ff;
+}
+.home #campaign-menu .command-list h3 {
+  font: 800 12px Arial;
+  letter-spacing: 0.18em;
+  color: #9ddaf7;
+  padding: 13px 4px;
+  border-top: 1px solid #8cdbf866;
+}
+.home #campaign-menu .command-list button {
+  font-size: clamp(12px, 1.08vw, 18px);
+  letter-spacing: 0.085em;
+  padding: 13px 16px;
+  border: 1px solid #82d1ff24;
+  border-left: 2px solid #85edff44 !important;
+  background: linear-gradient(100deg, #132842ef, #101c35d9);
+  transition:
+    transform 0.16s,
+    color 0.16s;
+}
+.home #campaign-menu .command-list button:enabled:is(:hover, :focus-visible) {
+  transform: translateX(5px);
+  color: #061628;
+  background: #d7ffff;
+}
+.home #campaign-menu .command-list button[data-cmd='0'] {
+  background: linear-gradient(110deg, #a6fff2, #4de0f4);
+  color: #031327;
+  box-shadow: 0 0 32px #30edf633;
+}
+.home #campaign-menu .command-list button small {
+  margin-right: 0;
+}
+#visual-lab {
+  position: fixed;
+  top: 2vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: min(95vw, 620px);
+  border: 1px solid #547597;
+  background: #071429ed;
+  padding: 12px 18px;
+  color: #def;
+  box-shadow: 0 8px 36px #020916a8;
+  font: 600 12px/1.7 Arial;
+  text-align: center;
+}
+#visual-lab a,
+#visual-lab button,
+#visual-lab select {
+  display: inline-block;
+  padding: 4px 9px;
+  color: #bff;
+  cursor: pointer;
+  width: auto;
+  height: auto;
+  background: #16364a;
+  margin: 3px;
+  border: 1px solid #436077;
+  text-decoration: none;
+  font: 600 13px/1.4 Arial;
+}
+#visual-lab .selected,
+#visual-lab :is(button, a):hover {
+  background: #7bfff4;
+  color: #071429;
+}
+#visual-lab summary {
+  cursor: pointer;
+  letter-spacing: 0.13em;
+  color: #9ff;
+}
+body.showcase #hud {
+  visibility: hidden;
+}
+body:has(#visual-lab) #race,
+body:has(#visual-lab) #combat {
+  display: none !important;
+}
+#av-meter[hidden] {
+  display: none;
+}
+body.showcase #debug {
+  visibility: visible;
+}
+@media (max-width: 760px) {
+  .home #campaign-menu .menu-copy {
+    margin: 4vh auto;
+  }
+  .home #campaign-menu h1 {
+    max-width: 5em;
+  }
+  .home #campaign-menu .menu-copy small {
+    font-size: 10px;
+  }
+  .home #campaign-menu .command-list button {
+    padding: 11px 9px;
+  }
+}
+body:has(#cinema:not([hidden])) #growth-strip,
+body:has(#visual-lab) #training {
+  display: none !important;
+}
+@media (max-width: 1180px) {
+  body:has(#visual-lab) header {
+    display: none;
+  }
+}

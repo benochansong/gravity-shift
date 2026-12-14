@@ -32,13 +32,17 @@ export class GravityShieldSystem extends OrbitalObjectManager {
     this.remaining = cfg.lifetime + this.g.upgrades.shield
     this.g.advanced!.combos.arm()
     this.g.advanced!.audio.play('shield')
+    this.g.presentation?.cue('shield', undefined, 3)
     return true
   }
   release() {
     if (this.hold < 0 || !this.active) return
     const fired =
       this.charge >= 1 && this.slots.size > 0 && (!this.g.battle || this.g.battle.energy.pay('volley'))
-    if (fired) this.volley()
+    if (fired) {
+      this.g.presentation?.cue('volley', undefined, 5)
+      this.volley()
+    }
     this.stop(fired)
   }
   private volley() {

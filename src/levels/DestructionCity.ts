@@ -17,10 +17,15 @@ export const cityZones = ['MATERIAL', 'STRUCTURE', 'DEBRIS', 'COLLAPSE TOWER', '
 const letters = 'ABCDEF'
 type V = [number, number, number]
 export class DestructionCity extends TrainingOrbs {
-  readonly zone = Math.max(
-    0,
-    letters.indexOf((new URLSearchParams(location.search).get('zone') || 'A')[0].toUpperCase()),
-  )
+  readonly zone =
+    new URLSearchParams(location.search).get('map') === 'visual'
+      ? new URLSearchParams(location.search).get('zone') === 'E'
+        ? 3
+        : 0
+      : Math.max(
+          0,
+          letters.indexOf((new URLSearchParams(location.search).get('zone') || 'A')[0].toUpperCase()),
+        )
   readonly bounds = { x: 34, y: 58, z: 34 }
   readonly units = new Map<PhysicsObject, TrainingDummy>()
   readonly nodes: Node[] = []

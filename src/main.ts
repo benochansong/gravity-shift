@@ -5,6 +5,7 @@ import { Game } from './core/Game'
 import { menu } from './campaign/Menu'
 import { read } from './campaign/CampaignSaveSystem'
 import './campaign/campaign.css'
+import './presentation/display.css'
 const map = new URLSearchParams(location.search).get('map')
 if (!map || map === 'menu') menu()
 else {

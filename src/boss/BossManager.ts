@@ -145,7 +145,22 @@ export class BossManager implements BossPort {
     g.player.model.visible = false
     const reduced = g.combat!.fx.reduced || !g.view.smooth
     const orbit = reduced ? 0 : Math.sin((u - 0.5) * 2.8)
-    camera.position.set(orbit * 12, model.altitude + 4 - 7 * u, spec.stage === 10 ? 29 : 22 - 6 * u)
+    const k = spec.stage
+    const rise =
+      k === 3
+        ? -6 + 10 * u
+        : k === 4
+          ? 14 - 19 * u
+          : k === 6
+            ? 12 * Math.sin(u * 3) - 6
+            : k === 9
+              ? 8 * Math.cos(4 * u)
+              : 4 - 7 * u
+    camera.position.set(
+      orbit * (k === 4 ? 19 : 12),
+      model.altitude + (reduced ? 1 : rise),
+      k === 10 ? 29 : k === 9 ? 28 - 11 * u : 22 - 6 * u,
+    )
     camera.lookAt(model.pos)
     model.rings.forEach((ring, i) => ring.rotation.set(i * 0.6 + u, i * 0.47 + u * 2, u * 4))
     if (spec.stage !== 10) return
@@ -159,6 +174,7 @@ export class BossManager implements BossPort {
     model.shell.scale.setScalar(0.4 + 0.6 * Math.min(1, u * 2))
   }
   restorePreview() {
+    this.g.player.model.visible = true
     const { g, model } = this
     if (g.physics.gravity.set(g.stage!.cp.gravity)) g.hud.direction()
     for (const o of g.physics.objects) o.sync(1)

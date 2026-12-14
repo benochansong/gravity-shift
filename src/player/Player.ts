@@ -7,11 +7,14 @@ import type { PhysicsWorld } from '../physics/PhysicsWorld'
 import { Suit } from './Suit'
 
 export class Player extends PhysicsObject {
-  readonly suit = new Suit()
+  readonly suit: Suit
   readonly up = new T.Vector3(0, 1, 0)
   grounded = false
   speed = 0
-  constructor(private physics: PhysicsWorld) {
+  constructor(
+    private physics: PhysicsWorld,
+    variant = 0,
+  ) {
     const body = new C.Body({
       mass: 80,
       position: new C.Vec3(...config.spawn),
@@ -23,6 +26,7 @@ export class Player extends PhysicsObject {
     for (const h of offsets) body.addShape(new C.Sphere(playerRadius), new C.Vec3(0, h, 0))
     physics.world.addBody(body)
     super(body, new T.Group())
+    this.suit = new Suit(variant)
     this.model.add(this.suit)
   }
 

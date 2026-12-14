@@ -1,3 +1,4 @@
+import { front } from '../presentation/Front'
 import { dashboard, extra } from '../progression/Dashboard'
 import { derive } from '../progression/Profile'
 import { fresh, read, save, key, selectStage, type CampaignProgress } from './CampaignSaveSystem'
@@ -9,6 +10,7 @@ export function menu() {
   const root = document.createElement('section')
   root.id = 'campaign-menu'
   document.body.append(root)
+  front(root)
   let d: CampaignProgress | null = null
   try {
     d = read()

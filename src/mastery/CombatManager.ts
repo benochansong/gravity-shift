@@ -1,3 +1,4 @@
+import { prefs } from '../presentation/Settings'
 import { factor } from '../progression/Session'
 import { Vector3 as V } from 'three'
 import type { Body } from 'cannon-es'
@@ -182,7 +183,7 @@ export class CombatManager {
   }
   private slow(duration: number) {
     if (this.noSlow || this.time < this.nextSlow || this.g.combat!.fx.reduced) return
-    this.freeze = duration
+    this.freeze = prefs.hitstop ? duration : 0
     this.nextSlow = this.time + 0.42
   }
   get speed() {
@@ -246,7 +247,7 @@ export class CombatManager {
     this.charge(block ? 3 : 2, tag)
     this.impact.score += this.combo.hit(this.time, this.rules.window, tag, cfg.points[tag])
     this.hud.notify(block ? 'PERFECT BLOCK' : 'PERFECT DODGE', 4)
-    this.g.sound.tone(740, 1500, 0.08, 0.2)
+    this.g.presentation?.cue(block ? 'block' : 'dodge', undefined, 4)
     this.slow(0.115)
   }
   private evade() {

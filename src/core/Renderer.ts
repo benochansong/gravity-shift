@@ -1,7 +1,9 @@
+import { AssetManager } from '../presentation/AssetManager'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 export class Renderer {
+  readonly assets = new AssetManager()
   readonly scene = new T.Scene()
   readonly gl = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   private environment: T.WebGLRenderTarget
@@ -39,24 +41,7 @@ export class Renderer {
   }
 
   dispose() {
-    const materials = new Set<T.Material>()
-    this.scene.traverse((obj) => {
-      if (obj instanceof T.Light || obj instanceof T.InstancedMesh) obj.dispose()
-      if (
-        obj instanceof T.Mesh ||
-        obj instanceof T.Sprite ||
-        obj instanceof T.Points ||
-        obj instanceof T.Line
-      ) {
-        obj.geometry.dispose()
-        materials.add(obj.material)
-      }
-    })
-    for (const m of materials) {
-      for (const v of Object.values(m)) if (v instanceof T.Texture) v.dispose()
-      m.dispose()
-    }
-    this.scene.clear()
+    this.assets.dispose(this.scene)
     this.environment.dispose()
     this.gl.dispose()
     this.gl.domElement.remove()

@@ -50,8 +50,10 @@ export class DestructionSystem {
     if (!this.g.combat!.left || !damage(n, hit)) return
     this.g.battle?.structure(n, hit, before - n.hp)
     this.effects.hit(n, hit.point, false)
-    if (n.hp === 0) this.broken.push(n)
-    else {
+    if (n.hp === 0) {
+      this.g.presentation?.hit(hit.point, 4, n.material)
+      this.broken.push(n)
+    } else {
       this.collapse.progress(n, 0)
       if (n.stage === 3 && n.support) this.hazard.warn(n.name + ' · 붕괴 임박')
     }

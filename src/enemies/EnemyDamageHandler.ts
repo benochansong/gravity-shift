@@ -1,3 +1,4 @@
+import { prefs } from '../presentation/Settings'
 import type { Motion, DamageKind } from '../mastery/DamageSystem'
 import { balance as cfg } from '../mastery/CombatBalanceConfig'
 import { Body } from 'cannon-es'
@@ -22,6 +23,7 @@ export class EnemyDamageHandler {
     this.taken += applied
     this.until = m.time + cooldown
     m.g.battle?.hurt()
+    m.g.presentation?.cue('hurt')
     m.g.view.hit(0.48)
     m.g.sound.tone(145, 46, 0.08, 0.16)
     return true
@@ -84,7 +86,7 @@ export class EnemyDamageHandler {
     e.hp -= ev.final
     amount = ev.final
     e.blink = time + 0.14
-    if (!g.combat!.fx.reduced && time >= e.effects.freeze)
+    if (prefs.hitstop && !g.combat!.fx.reduced && time >= e.effects.freeze)
       e.effects.freeze =
         time +
         (ev.ability === 'collapse'
