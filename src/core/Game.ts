@@ -1,3 +1,6 @@
+import { CampaignManager } from '../campaign/CampaignManager'
+import { StageLoader } from '../campaign/StageLoader'
+import { read } from '../campaign/CampaignSaveSystem'
 import { CombatManager } from '../mastery/CombatManager'
 import { Renderer } from './Renderer'
 import { EnemyManager } from '../enemies/EnemyManager'
@@ -32,9 +35,18 @@ export class Game {
   readonly map = new URLSearchParams(location.search).get('map')
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
+  readonly progress = this.map === 'campaign' ? read() : null
+  readonly stage = this.progress ? new StageLoader(this.progress) : undefined
+  readonly campaign?: CampaignManager
   readonly city =
-    this.map === 'city' || this.map === 'warzone' || this.map === 'mastery'
-      ? new DestructionCity(this.renderer.scene, this.physics, this.map !== 'city', this.map === 'mastery')
+    this.stage || this.map === 'city' || this.map === 'warzone' || this.map === 'mastery'
+      ? new DestructionCity(
+          this.renderer.scene,
+          this.physics,
+          this.map !== 'city',
+          this.map === 'mastery',
+          this.stage,
+        )
       : null
   readonly enemies?: EnemyManager
   readonly battle?: CombatManager
@@ -91,7 +103,12 @@ export class Game {
     this.input = new InputManager(
       this.renderer.gl.domElement,
       (code) => this.handle(code),
-      (x, y) => this.view.look(x, y),
+      (x, y) => {
+        if (!this.campaign?.frozen) {
+          this.view.look(x, y)
+          if (this.campaign && (x || y)) this.campaign.looked = true
+        }
+      },
       () => !this.paused,
       () => this.sound.unlock(),
       !!this.combat,
@@ -156,11 +173,13 @@ export class Game {
       },
       options,
     )
+    if (this.stage) this.campaign = new CampaignManager(this, this.stage)
     this.draw(1, 0)
     this.loop.start()
   }
 
   private handle(code: string) {
+    if (this.campaign?.action(code)) return
     if (this.enemies?.done && code === 'Escape') return
     if (this.battle?.hud.action(code) || this.enemies?.action(code)) return
     if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1)) - 1)
@@ -218,6 +237,7 @@ export class Game {
     if (index < 0 || index >= 6 || gravity.index === index || (this.battle && !this.battle.energy.shift()))
       return
     if (!gravity.set(index)) return
+    this.campaign?.shifted(index)
     this.battle?.shift(old.dot(gravity.up) < -0.99)
     if (this.enemies) this.enemies.group.shifted++
     if (old.dot(gravity.up) < -0.99) {
@@ -257,6 +277,10 @@ export class Game {
   }
 
   reset() {
+    if (this.campaign) {
+      this.campaign.retry()
+      return
+    }
     this.enemies?.clear()
     this.advanced?.reset()
     this.lab?.reset()
@@ -281,6 +305,7 @@ export class Game {
   }
 
   step() {
+    if (this.campaign?.before()) return
     if (this.enemies?.done) return
     const { physics, player } = this
     this.destruction?.begin()
@@ -308,13 +333,15 @@ export class Game {
     this.destruction?.contacts()
     this.combat?.after()
     if (player.recover() || this.lab?.step(this.pos.copy(player.body.position), this.input.keys.size > 0)) {
-      this.respawn()
+      if (this.campaign) this.campaign.fail('귀환 신호 감지')
+      else this.respawn()
       return
     }
     this.controller.after(player, physics)
     this.fieldLab?.step(this)
     this.destruction?.end()
     this.enemies?.after()
+    this.campaign?.after()
     this.wind -= config.step
     if (this.controller.surf && this.wind <= 0) {
       this.sound.tone(62 + this.controller.speed * 3, 55, 0.04, 0.26, 'triangle')
@@ -341,6 +368,7 @@ export class Game {
     this.destruction?.draw(dt)
     this.enemies?.draw(dt)
     this.battle?.hud.update(dt)
+    this.campaign?.draw()
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 

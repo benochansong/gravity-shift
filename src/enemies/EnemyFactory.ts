@@ -120,7 +120,7 @@ export class EnemyFactory {
     const o = g.physics.dynamic(root, new Sphere(s.radius), kind === 'Anchor' ? 0 : s.mass)
     o.bounds = g.city!.bounds
     o.maxSpeed = 45
-    const e = new EnemyBase(kind, o, ++this.serial, m.level.hp),
+    const e = new EnemyBase(kind, o, ++this.serial, m.level.hp * (g.stage?.elite(kind) ? 1.45 : 1)),
       b = e.body
     b.fixedRotation = true
     b.updateMassProperties()

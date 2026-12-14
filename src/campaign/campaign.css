@@ -1,0 +1,307 @@
+.home #hud,
+.story #race,
+.story #ruins,
+.story.explore #style-rank,
+.story #training,
+.story #motion,
+.story #combat,
+.story #spatial,
+.story #telemetry,
+.story #vitals .note,
+.story #advanced [hidden],
+.story label[hidden] {
+  display: none !important;
+}
+.home-link {
+  color: #6bebfa;
+  display: block;
+  margin: 12px 0;
+}
+#campaign-menu button,
+#outcome button {
+  width: auto;
+  height: auto;
+  min-height: 40px;
+}
+#campaign-menu .command-list button:first-child {
+  background: #7fffea;
+  color: #071128;
+}
+.story #advanced {
+  left: auto !important;
+  bottom: auto !important;
+}
+.story #waypoint {
+  margin-top: -34px;
+}
+.story #waypoint:empty {
+  display: none;
+}
+.story #spatial:not([hidden]) {
+  display: block !important;
+  top: calc(var(--pad) + 195px);
+  left: var(--pad);
+  right: auto;
+  width: 226px;
+}
+.story #spatial .field-hint,
+.story #spatial .durations,
+.story #spatial .field-row[hidden] {
+  display: none;
+}
+.story #mission {
+  min-width: 260px;
+}
+.story #spatialNotice {
+  top: 19%;
+}
+#campaign-menu .stage-grid .stage-card {
+  background-position: center;
+}
+@media (max-height: 720px) {
+  .story #spatial:not([hidden]) {
+    top: 220px;
+    zoom: 0.8;
+  }
+}
+#campaign-menu {
+  height: 100dvh;
+  overflow: auto;
+  padding: 7vh 8vw;
+  background:
+    linear-gradient(100deg, #020813 4%, #061428da 39%, #10274630 85%),
+    linear-gradient(transparent 50%, #020919ce),
+    url(/sector5.jpg) center/cover;
+  letter-spacing: 0.06em;
+}
+#campaign-menu h1 {
+  font: italic 1000 clamp(44px, 6vw, 100px)/1 Arial;
+  margin: 12px 0 6px;
+  letter-spacing: -0.065em;
+}
+.menu-copy {
+  margin-bottom: 5vh;
+}
+.menu-copy p {
+  color: #c5e3ff;
+  font-weight: bold;
+  letter-spacing: 0.22em;
+}
+#campaign-menu small,
+#cinema small,
+#outcome small,
+#mission small {
+  font: 700 12px/1.6 Arial;
+  color: #6cfbf2;
+  letter-spacing: 0.11em;
+}
+#campaign-menu button,
+#campaign-menu a,
+#outcome a,
+#outcome button {
+  font: 800 16px Arial;
+  color: #e7f5ff;
+  letter-spacing: 0.09em;
+  text-decoration: none;
+  border: 1px solid #9acbfd30;
+  display: inline-block;
+  padding: 14px 24px;
+  background: #0b1933c4;
+  text-align: left;
+  border-radius: 2px;
+  margin: 3px;
+  cursor: pointer;
+}
+.command-list {
+  width: min(410px, 100%);
+  display: grid;
+}
+.command-list button {
+  border-left: 3px solid #70f7ff !important;
+}
+#campaign-menu .command-list small {
+  display: inline;
+  margin-right: 24px;
+}
+#campaign-menu .command-list button:first-child small {
+  color: #036c72;
+}
+#campaign-menu .command-list button {
+  line-height: 1.3;
+}
+#campaign-menu button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#campaign-menu button:enabled:hover,
+#campaign-menu a:hover,
+#outcome a:hover,
+#outcome button:hover,
+.command-list button:first-child {
+  background: #7fffea;
+  color: #071128;
+}
+#campaign-menu button:enabled:hover small,
+.command-list button:first-child small {
+  color: #123047;
+}
+.sub-menu {
+  background: #030a17e8;
+  padding: 24px;
+  max-width: 1180px;
+  line-height: 1.6;
+}
+.sub-menu #back {
+  float: right;
+}
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
+  gap: 8px;
+}
+#campaign-menu .stage-card {
+  background-size: cover;
+  line-height: 1.45;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.stage-card strong {
+  display: block;
+  margin: 6px 0;
+  font-size: 18px;
+}
+#campaign-menu .stage-card:enabled:hover {
+  box-shadow: inset 0 0 0 2px #9affef;
+  background-color: #0b1933;
+  color: white;
+}
+#campaign-menu .stage-card:enabled:hover small {
+  color: white;
+}
+#mission,
+#waypoint,
+#radio,
+#cinema,
+#outcome,
+#save-warning {
+  position: fixed;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #030a16;
+}
+#mission {
+  top: calc(var(--pad) + 66px);
+  left: var(--pad);
+  padding: 12px 17px;
+  background: linear-gradient(110deg, #051121f2, #0a1b31b8);
+  border-left: 3px solid #68ffdb;
+  max-width: min(42vw, 400px);
+}
+#mission b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.5;
+  margin: 4px 0;
+}
+#mission p {
+  font-size: 11px;
+  color: #d1deee;
+  margin: 6px 0 0;
+}
+#waypoint,
+#radio,
+#save-warning {
+  transform: translate(-50%, -50%);
+  padding: 7px 12px;
+  background: #041728e6;
+  color: #9effdc;
+  border-radius: 4px;
+  font-weight: 700;
+}
+#radio,
+#save-warning {
+  left: 50%;
+  top: 79%;
+  line-height: 1.6;
+  max-width: 48vw;
+  text-align: center;
+  color: #ffe4a1;
+}
+#save-warning {
+  top: 9%;
+  color: #ff9067;
+  z-index: 5;
+}
+#cinema {
+  inset: 0;
+  border-block: 9vh solid #020710;
+  background: linear-gradient(transparent 42%, #01061ac9);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 4vh;
+  text-align: center;
+}
+#cinema b {
+  font-size: clamp(16px, 2vw, 34px);
+  padding: 14px;
+}
+#cinema[hidden],
+#radio:empty,
+#save-warning:empty,
+#outcome:empty {
+  display: none;
+}
+.story:has(#cinema:not([hidden])) :is(#hud, #mission, #radio, #waypoint),
+.story:has(#outcome:not(:empty)) :is(#hud, #mission, #radio, #waypoint) {
+  visibility: hidden;
+}
+#outcome {
+  inset: 0;
+  pointer-events: auto;
+  background: #030a18e6;
+  text-align: center;
+  padding: 21vh 4vw 5vh;
+  overflow: auto;
+}
+#outcome h2 {
+  font: italic 900 clamp(30px, 4vw, 70px) Arial;
+  letter-spacing: -0.04em;
+  margin: 20px 0;
+}
+#outcome strong {
+  font-size: 34px;
+  color: #71f3ec;
+}
+#outcome p {
+  color: #dce6ff;
+  line-height: 1.7;
+}
+.story #advanced {
+  right: var(--pad);
+  top: calc(var(--pad) + 65px);
+}
+.story #style-rank {
+  top: calc(var(--pad) + 248px);
+}
+@media (max-height: 720px) {
+  #campaign-menu {
+    padding: 4vh 6vw;
+  }
+  .menu-copy {
+    margin-bottom: 2vh;
+  }
+  .command-list button {
+    padding: 9px 16px !important;
+  }
+  #mission {
+    zoom: 0.82;
+  }
+  .story #advanced,
+  .story #style-rank {
+    zoom: 0.8;
+  }
+  #radio {
+    top: 70%;
+  }
+}

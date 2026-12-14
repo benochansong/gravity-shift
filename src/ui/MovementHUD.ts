@@ -29,6 +29,7 @@ export class MovementHUD {
       const value = document.createElement('span')
       label.append(value, control)
       control.type = 'range'
+      control.id = key
       Object.assign(control, { min, max, step, value: view[key] })
       const change = () => {
         view[key] = control.valueAsNumber

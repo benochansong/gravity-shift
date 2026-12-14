@@ -1,3 +1,4 @@
+import type { StageLoader } from '../campaign/StageLoader'
 import { arenas } from '../mastery/CombatBalanceConfig'
 import * as T from 'three'
 import { zones as warZones } from '../enemies/EnemyConfig'
@@ -29,13 +30,22 @@ export class DestructionCity extends TrainingOrbs {
   private amber = light(0xff9f47)
   private neon = light(0x55f5ff)
   constructor(
-    private scene: T.Scene,
-    private physics: PhysicsWorld,
+    readonly scene: T.Scene,
+    readonly physics: PhysicsWorld,
     readonly war = false,
     readonly mastery = false,
+    readonly stage?: StageLoader,
   ) {
     super()
     this.physics.world.broadphase.useBoundingBoxes = true
+    if (stage) {
+      this.zone = 1
+      this.bounds.y = 31
+      ;(physics.world.solver as C.GSSolver).iterations = 9
+      stage.build(this)
+      scene.add(batch(this.group))
+      return
+    }
     this.room()
     if (war) {
       this.bounds.y = 30
@@ -62,7 +72,7 @@ export class DestructionCity extends TrainingOrbs {
     location.assign('?map=city&zone=' + letters[i])
   }
   update(_dt: number) {}
-  private node(
+  node(
     name: string,
     m: Material,
     role: Role,
@@ -89,11 +99,11 @@ export class DestructionCity extends TrainingOrbs {
     this.nodes.push(n)
     return n
   }
-  private fixed(pos: V, size: V, mat: T.Material) {
+  fixed(pos: V, size: V, mat: T.Material) {
     this.physics.fixed(new T.Vector3(...pos), new T.Vector3(...size))
     box(this.group, mat, ...pos, ...size)
   }
-  private label(text: string, x: number, y: number, z: number, w: number, color = '#dcfcff') {
+  label(text: string, x: number, y: number, z: number, w: number, color = '#dcfcff') {
     const map = texture(768, 128, (c) => {
       c.fillStyle = '#081629'
       c.fillRect(0, 0, 768, 128)

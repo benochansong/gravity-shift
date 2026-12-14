@@ -93,7 +93,11 @@ export class AbilityManager {
     }
     if (code === 'Release' && this.charging) {
       this.charging = false
-      this.burst(this.chargeTime >= cfg.wave.threshold ? 'wave' : 'push')
+      this.burst(
+        this.chargeTime >= cfg.wave.threshold && (!this.g.campaign || this.g.campaign.has('wave'))
+          ? 'wave'
+          : 'push',
+      )
       this.chargeTime = 0
     }
   }

@@ -26,6 +26,13 @@ export class CollisionSystem {
     this.cameraBoxes.push(box.clone().expandByScalar(0.19))
     return box
   }
+  updateBox(box: T.Box3, center: T.Vector3, size: T.Vector3) {
+    const index = this.solids.indexOf(box)
+    if (index < 0) return
+    box.setFromCenterAndSize(center, size)
+    this.cameraBoxes[index].copy(box).expandByScalar(0.19)
+  }
+
   remove(box: T.Box3) {
     const i = this.solids.indexOf(box)
     if (i < 0) return

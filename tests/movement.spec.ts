@@ -121,7 +121,7 @@ test('parkour: traverse all gates using movement inputs, save, retry and recover
 })
 
 test('six surfaces, dash, aerial combo, camera, speed and long run', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/?map=chamber')
   const report = await page.evaluate(() => {
     const g = window.game
     g.loop.stop()

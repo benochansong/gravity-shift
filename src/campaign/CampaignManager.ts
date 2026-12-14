@@ -1,0 +1,552 @@
+import { Vector3 } from 'three'
+import type { Game } from '../core/Game'
+import { config } from '../config/GameConfig'
+import { balance } from '../mastery/CombatBalanceConfig'
+import { EncounterManager, ObjectiveManager, HazardManager, type BossPort } from './Objectives'
+import { checkpoint, optional, result, save, read, type Stats } from './CampaignSaveSystem'
+import type { StageLoader } from './StageLoader'
+import { keys, logTypes, type Power } from './StageConfig'
+import { settings, stageName } from './StageRegistry'
+const el = (id: string) => {
+  const node = document.createElement('div')
+  node.id = id
+  document.body.append(node)
+  return node
+}
+const byId = (id: string) => document.getElementById(id)!
+const required: Record<string, Power> = {
+  ShiftLeft: 'dash',
+  Pull: 'pull',
+  Attack: 'push',
+  KeyE: 'local',
+  KeyC: 'shield',
+  KeyX: 'collapse',
+  KeyZ: 'zero',
+  KeyF: 'hole',
+}
+export class CampaignManager {
+  objective: ObjectiveManager
+  hazard: HazardManager
+  mission = el('mission')
+  compass = el('waypoint')
+  radio = el('radio')
+  cinema = el('cinema')
+  panel = el('outcome')
+  warning = el('save-warning')
+  looked = false
+  time = 0
+  lastShift = -5
+  private manual = false
+  private sequence: string[] = []
+  private elapsed = 0
+  private callback?: () => void
+  private stopped = false
+  private message = ''
+  private until = 0
+  private music = 0
+  private notice = 0
+  private over = false
+  private stamp = ''
+  private loaded = 0
+  private redraw = 0
+  private lastHint = -20
+  private spoken = -1
+  get frozen() {
+    return !!this.sequence.length || this.stopped
+  }
+  get loadTime() {
+    return this.loaded
+  }
+  has(p: Power) {
+    return this.s.cp.powers.includes(p)
+  }
+  constructor(
+    public g: Game,
+    public s: StageLoader,
+    boss?: BossPort,
+  ) {
+    const { cp, stage, data, zone } = s
+    this.cinema.hidden = true
+    document.body.classList.add('story')
+    this.stamp = JSON.stringify(data)
+    this.objective = new ObjectiveManager(g, s, new EncounterManager(g, s, boss))
+    this.hazard = new HazardManager(g, s)
+    document.querySelector('header small')!.textContent = stageName(stage.id) + '  /  ' + stage.name
+    byId('difficulty').parentElement!.hidden = true
+    byId('reset').textContent = '체크포인트 재시작'
+    byId('training').hidden = true
+    byId('reset').insertAdjacentHTML(
+      'beforebegin',
+      '<p>본편　 /　 H 훈련 생략 · L 콘솔 작동 · Backspace 물체 복구<br>R 체크포인트 · Tab 기술 정보 · Space 연출 생략</p>',
+    )
+    // The next sector uses the same application bundle. Only its configuration is kept resident.
+    g.view.camera.far = 190
+    g.view.camera.updateProjectionMatrix()
+    for (const k of settings) {
+      const node = byId(k) as HTMLInputElement | HTMLSelectElement
+      if (!node) continue
+      const check = node instanceof HTMLInputElement && node.type === 'checkbox'
+      if (data.settings[k] != null) {
+        if (check) node.checked = !!data.settings[k]
+        else node.value = String(data.settings[k])
+        node.dispatchEvent(new Event('input'))
+        node.dispatchEvent(new Event('change'))
+      }
+      node.addEventListener('change', () => {
+        data.settings[k] = check ? node.checked : node.value
+        this.persist()
+      })
+    }
+    g.physics.gravity.set(cp.gravity)
+    g.player.spawn.set(...(cp.position as [number, number, number]))
+    g.player.reset()
+    g.view.heading.fromArray(cp.heading)
+    g.enemies!.damage.health = cp.hp
+    g.battle!.energy.value = cp.energy
+    g.advanced!.gauge.value = zone.learn?.includes('collapse') ? 100 : cp.gauge
+    data.powers = [...new Set([...data.powers, ...cp.powers])]
+    for (const log of s.logs) log.visible = !data.logs.includes(this.logIndex)
+    const key = stage.id + '-' + cp.zone
+    const learned = zone.learn?.map((p) => keys[p]).join('　')
+    const lines = [
+      ...(!cp.zone ? [stage.story, ...stage.opening] : []),
+      zone.radio,
+      ...(learned ? ['능력 개방　 /　 ' + learned] : []),
+    ]
+    const open = () => {
+      data.seen.push(key)
+      this.persist()
+      this.start()
+    }
+    if (data.seen.includes(key)) this.start()
+    else this.cut(lines, open)
+    this.loaded = performance.now()
+  }
+  private start() {
+    this.s.capsule.visible = false
+    this.g.advanced!.effects.flash(new Vector3(0, 2, 20), 0x63ffed, 3)
+    this.tell(this.s.zone.radio, 8)
+  }
+  get logIndex() {
+    return (this.s.stage.id - 1) * 2 + Number(this.s.cp.zone === 2)
+  }
+  private persist() {
+    try {
+      const disk = read()
+      if (JSON.stringify(disk) !== this.stamp) {
+        this.warning.textContent = '다른 창에서 저장본이 변경되었습니다. 새로고침해 주세요.'
+        return false
+      }
+      if (!save(this.s.data)) throw Error()
+      this.stamp = JSON.stringify(this.s.data)
+      this.warning.textContent = ''
+      this.notice = this.time + 3
+      return true
+    } catch {
+      this.warning.textContent = '저장 실패 · 브라우저 권한과 남은 공간을 확인하세요.'
+      return false
+    }
+  }
+  private tell(t: string, n = 4) {
+    this.message = t
+    this.until = this.time + n
+  }
+  private cut(lines: string[], next: () => void) {
+    this.sequence = lines
+    this.elapsed = 0
+    this.callback = next
+    this.spoken = -1
+    this.g.input.clear()
+    this.g.combat!.cancel()
+    this.g.fields!.cancel()
+    this.cinema.hidden = false
+    this.g.sound.tone(65, 220, 0.11, 0.7)
+  }
+  skip() {
+    if (!this.sequence.length) return
+    this.sequence = []
+    this.cinema.hidden = true
+    const fn = this.callback
+    this.callback = undefined
+    this.g.input.clear()
+    this.g.view.update(this.g.player.model, this.g.physics.collisions, 1)
+    fn?.()
+  }
+  action(code: string) {
+    if (this.stopped) {
+      if (code === 'KeyR' && !this.over) this.retry()
+      return true
+    }
+    if (this.sequence.length && ['Space', 'Enter', 'Escape'].includes(code)) {
+      this.skip()
+      return true
+    }
+    if (['KeyP', 'KeyM'].includes(code)) return false
+    if (this.frozen) return true
+    if (code === 'KeyR') {
+      this.retry()
+      return true
+    }
+    if (code === 'KeyH') {
+      this.objective.skip = true
+      return true
+    }
+    if (code === 'KeyL') {
+      this.objective.interacted = true
+      return true
+    }
+    if (
+      ((code === 'KeyY' && this.g.input.modifier !== 'KeyY') || code === 'Backspace') &&
+      this.s.cores.size
+    ) {
+      this.g.fields!.clearPlayerFields()
+      this.objective.reset()
+      this.tell('퍼즐 물체 복구')
+      return true
+    }
+    if (
+      [
+        'KeyJ',
+        'KeyG',
+        'KeyU',
+        'KeyI',
+        'KeyN',
+        'Delete',
+        'Backspace',
+        'PageUp',
+        'PageDown',
+        'Minus',
+        'Equal',
+      ].includes(code) ||
+      (code === 'KeyK' && !byId('debug').hidden)
+    )
+      return true
+    if (required[code] && !this.has(required[code])) {
+      this.tell('아직 해금되지 않은 능력입니다.', 1.5)
+      return true
+    }
+    if (code === 'KeyQ') {
+      const old = this.g.physics.gravity.index
+      this.g.shift(this.g.physics.collisions.aim(this.g.view.camera))
+      if (old !== this.g.physics.gravity.index) this.objective.aimed = true
+      return true
+    }
+    return false
+  }
+  automatic(index: number) {
+    this.manual = true
+    this.g.shift(index)
+    this.manual = false
+  }
+  shifted(index: number) {
+    if (!this.manual) {
+      this.lastShift = this.time
+      this.objective.directions.add(index)
+    }
+  }
+  before() {
+    if (this.sequence.length) {
+      this.elapsed += config.step
+      if (this.g.input.consumeJump() || this.elapsed >= this.sequence.length * 2.65) this.skip()
+      return true
+    }
+    if (this.stopped) return true
+    if (this.s.zone.name === 'OUTER SPACE WALK' && this.s.ambient[0])
+      this.s.ambient[0].active = this.g.physics.gravity.index !== 2
+    this.time += config.step
+    this.objective.prepare()
+    if (this.hazard.tick(this.time, this.lastShift)) {
+      this.fail('탈출 시간 초과')
+      return true
+    }
+    const e = this.objective.encounter
+    e.tick()
+    if (e.intro) {
+      this.tell(e.intro, 4)
+      e.intro = ''
+      this.persist()
+    }
+    if (this.time - this.lastHint > 18 && this.time > 12 && this.time > this.until) {
+      const k = this.objective.current
+      const hints: Partial<Record<typeof k, string>> = {
+        wall: '왼쪽 벽에 착지하세요. 기둥에 막히면 1로 내려와 뒤쪽으로 돌아가세요.',
+        roof: '2로 천장에 착지하고 마름모 안으로 이동하세요.',
+        carry: '금속구는 5초 동안만 잡힙니다. 가까이 다가가 다시 당기세요.',
+        field: '바닥 가까이 조준해 오른쪽 방향장을 만드세요. Backspace로 물체를 복구합니다.',
+        press: '구체 바로 아래 바닥에 조준하세요. E를 1초 이상 눌렀다 놓으세요.',
+        zero: '표식 6m 앞에서 휠로 거리를 맞춰 Z를 놓고 Space로 상승하세요.',
+        drift: 'Space로 올라가세요. 중력이 있으면 Z로 무중력장을 만드세요.',
+        tower: '천장으로 오른 후 표식 위에서 1을 누르세요.',
+        fight: '전환과 투척을 섞어 에너지를 벌고, 적이 떨어뜨린 초록 셀로 회복하세요.',
+      }
+      if (hints[k]) this.tell(hints[k]!, 5)
+      this.lastHint = this.time
+    }
+    if (this.time >= this.music) {
+      const { stage, zone } = this.s,
+        fast = !!this.hazard.warning || this.g.battle!.engaged
+      this.music = this.time + (fast ? 0.52 : 1.3)
+      const base = [87, 110, 55, 147, 65][stage.id - 1]
+      const exterior = zone.name === 'OUTER SPACE WALK'
+      this.g.sound.tone(
+        base,
+        base * (fast ? 0.5 : 1.05),
+        0.04,
+        exterior ? 0.25 : 1.2,
+        stage.id === 3 ? 'sawtooth' : 'sine',
+      )
+      if (!exterior)
+        this.g.sound.tone(
+          base * [2, 3, 4, 3][Math.floor(this.time) % 4],
+          base * 2,
+          0.019,
+          0.55,
+          'triangle',
+          Math.sin(this.time),
+        )
+    }
+    return false
+  }
+  after() {
+    const { g, s } = this
+    if (g.enemies!.damage.health <= 0) {
+      this.fail('생체 신호 소실')
+      return
+    }
+    if (!this.has('collapse')) g.advanced!.gauge.value = 0
+    for (const log of s.logs)
+      if (log.visible) {
+        log.rotation.y += config.step * 1.2
+        if (log.position.distanceTo(g.player.body.position) < 2.8) {
+          log.visible = false
+          if (!s.data.logs.includes(this.logIndex)) s.data.logs.push(this.logIndex)
+          this.tell(
+            logTypes[(s.stage.id - 1 + (this.logIndex % 2)) % 5] + '　' + s.stage.logs[this.logIndex % 2],
+            8,
+          )
+          this.persist()
+        }
+      }
+    const prior = this.objective.current
+    if (this.objective.tick()) {
+      this.transition()
+      return
+    }
+    if (prior !== this.objective.current && ['switch', 'data', 'glass', 'uplink'].includes(prior)) {
+      const p = new Vector3(...s.points[prior]!)
+      g.advanced!.effects.flash(p, 0x64ffce, 5)
+      this.tell(prior === 'data' ? 'GRAVITY CORE 좌표 확인 · 지구 중력망 접근 감지' : '회로 차단 · 통로 확보')
+    }
+  }
+  stats(): Stats {
+    const { g, s } = this,
+      m = g.enemies!,
+      c = g.battle!,
+      t = s.cp.stats
+    return {
+      seconds: t.seconds + this.time,
+      score: t.score + m.score,
+      kills: t.kills + m.kills,
+      combo: Math.max(t.combo, c.combo.max),
+      style: Math.max(t.style, c.combo.best),
+      taken: t.taken + m.damage.taken,
+      blocks: t.blocks + c.stats.blocks,
+      dodges: t.dodges + c.stats.dodges,
+      environment: t.environment + g.destruction!.combat.score,
+      clean: t.clean || (!!s.zone.foes && this.objective.encounter.clear && m.damage.taken === 0),
+    }
+  }
+  private close() {
+    this.stopped = true
+    this.g.input.clear()
+    this.g.combat!.cancel()
+    this.g.advanced!.stop()
+    this.g.sound.silence()
+    if (document.pointerLockElement) document.exitPointerLock()
+  }
+  retry() {
+    if (!this.over) {
+      this.close()
+      location.reload()
+    }
+  }
+  fail(reason: string) {
+    this.close()
+    this.panel.innerHTML =
+      '<small>CHECKPOINT　 /　 ' +
+      this.s.zone.name +
+      '</small><h2>' +
+      reason +
+      '</h2><button>R　체크포인트로 복귀</button><a href="/">메인 메뉴</a>'
+    this.panel.querySelector('button')!.onclick = () => this.retry()
+  }
+  private transition() {
+    const { g, s } = this,
+      { cp, zone, stage, data } = s,
+      t = this.stats()
+    const next = cp.zone + 1
+    if (next < stage.zones.length) {
+      const n = checkpoint(stage.id, next)
+      n.stats = t
+      n.replay = cp.replay
+      if (n.replay) n.powers = [...new Set([...data.powers, ...n.powers])]
+      n.completed = [...cp.completed, ...zone.goals.map((k) => cp.zone + '-' + k)]
+      n.broken = [...cp.broken, ...g.city!.nodes.filter((o) => o.removed).map((o) => cp.zone + '-' + o.id)]
+      n.devices = n.completed.filter((x) => /switch|field|press|zero|data|uplink/.test(x))
+      n.hp = Math.min(100, Math.max(75, g.enemies!.damage.health + 30))
+      n.energy = Math.min(100, Math.max(70, g.battle!.energy.value + 30))
+      n.gauge = g.advanced!.gauge.value
+      data.cp = n
+      this.close()
+      this.commit(() => location.replace('?map=campaign'))
+    } else
+      this.cut(stage.ending, () => {
+        this.close()
+        this.over = true
+        const r = result(data, t)
+        this.commit(() => this.report(r, t))
+      })
+  }
+  private commit(next: () => void) {
+    if (this.persist()) {
+      next()
+      return
+    }
+    this.panel.innerHTML = '<h2>진행 저장 실패</h2><button>저장 다시 시도</button><a href="/">메뉴로</a>'
+    this.panel.querySelector('button')!.onclick = () => this.commit(next)
+  }
+  private report(r: ReturnType<typeof result>, t: Stats) {
+    const last = this.s.data.finished
+    this.panel.innerHTML =
+      '<small>' +
+      stageName(this.s.stage.id) +
+      ' CLEAR　 /　' +
+      (r.record ? 'NEW RECORD' : 'REPLAY') +
+      '</small><h2>' +
+      (last ? 'CHAPTER I COMPLETE' : this.s.stage.name) +
+      '</h2><strong>' +
+      r.grade +
+      '　' +
+      r.score +
+      ' PTS</strong><p>' +
+      Math.ceil(t.seconds) +
+      '초　처치 ' +
+      t.kills +
+      '　최대 ' +
+      t.combo +
+      ' HIT　스타일 ' +
+      balance.ranks[t.style] +
+      '</p><p>피해 ' +
+      t.taken +
+      '　완벽 방어 ' +
+      t.blocks +
+      '　회피 ' +
+      t.dodges +
+      '　환경 ' +
+      t.environment +
+      '</p><p>선택 ' +
+      r.count +
+      '/3　기록 ' +
+      r.logs +
+      '/2　' +
+      (r.first ? '최초' : '반복') +
+      ' +' +
+      r.gp +
+      ' GP　누적 ' +
+      this.s.data.gp +
+      ' GP</p>' +
+      (last
+        ? '<p>CHAPTER II — THE COLLAPSE OF REALITY　 /　 준비 중</p>'
+        : '<a href="?map=campaign">다음 스테이지 →</a>') +
+      '<a href="/">메인 메뉴</a>'
+  }
+  draw() {
+    const { g, s, objective: o } = this,
+      camera = g.view.camera
+    if (this.sequence.length) {
+      const u = this.elapsed / (this.sequence.length * 2.65)
+      const opening = s.stage.id === 1 && !s.cp.zone && !this.over && o.current !== 'exit'
+      camera.position.set(
+        Math.sin(u * 3) * 8,
+        opening ? 2 + u * 5 : 5 + 6 * u,
+        opening ? 21 + 6 * u : 20 - 12 * u,
+      )
+      camera.lookAt(0, opening ? 2 : 6, opening ? 13 : -12)
+      s.capsule.scale.setScalar(1 + u * 0.1)
+      const index = Math.floor(this.elapsed / 2.65)
+      if (index !== this.spoken) {
+        this.spoken = index
+        g.sound.tone(opening ? 880 : 380, opening ? 350 : 600, 0.045, 0.36, 'triangle')
+        this.cinema.innerHTML =
+          '<small>' +
+          stageName(s.stage.id) +
+          '　 /　 ' +
+          s.zone.name +
+          '</small><b>' +
+          this.sequence[index] +
+          '</b><small>SPACE　건너뛰기</small>'
+      }
+      return
+    }
+    if (this.stopped) return
+    const p = o.position(),
+      d = p.distanceTo(g.player.body.position)
+    camera.updateMatrixWorld()
+    const v = p.clone().applyMatrix4(camera.matrixWorldInverse)
+    const angle = Math.atan2(-v.y, v.x)
+    v.applyMatrix4(camera.projectionMatrix)
+    const behind = v.z > 1 || v.z < -1
+    const x = behind ? Math.cos(angle) * 0.86 : Math.min(0.86, Math.max(-0.86, v.x))
+    const y = behind ? Math.sin(angle) * 0.72 : Math.min(0.72, Math.max(-0.72, -v.y))
+    this.compass.style.left = 50 + x * 50 + '%'
+    this.compass.style.top = 50 + y * 50 + '%'
+    this.compass.textContent = (behind ? '↶ ' : '◇ ') + Math.round(d) + ' m'
+    s.marker.position.copy(p)
+    s.marker.quaternion.copy(camera.quaternion)
+    s.marker.visible = o.current !== 'fight' && d > 2
+    if (this.time < this.redraw) return
+    this.redraw = this.time + 0.075
+    const opt = optional(s.data, this.stats())
+    const timer = s.zone.timer ? '　' + Math.ceil(this.hazard.left) + 's' : ''
+    const label = s.zone.parallel
+      ? o.tasks
+          .filter((t) => !o.completed.has(t))
+          .map(
+            (k) =>
+              (({ field: '방향장', press: '압축', glass: '격벽', fight: '경비' }) as Record<string, string>)[
+                k
+              ],
+          )
+          .join(' · ')
+      : ''
+    this.mission.innerHTML =
+      '<small>' +
+      'ABCDEFG'[s.cp.zone] +
+      '　 /　 ' +
+      s.zone.name +
+      timer +
+      '</small><b>' +
+      o.label +
+      '</b><small>' +
+      o.completed.size +
+      '/' +
+      o.tasks.length +
+      '　' +
+      label +
+      '　' +
+      (this.time < this.notice ? '✓ 저장됨' : 'R 재시작 · Y 물체 복구') +
+      '</small><p>선택　' +
+      ['로그', 4 + s.stage.id * 2 + '타', '무피해 전투']
+        .map((n, i) => (opt[i] ? '✓ ' : '○ ') + n)
+        .join('　') +
+      '</p>'
+    this.radio.textContent = this.hazard.warning || (this.time < this.until ? this.message : '')
+    document.body.classList.toggle('explore', !g.enemies!.units.size)
+    byId('spatial').hidden = !this.has('local')
+    for (const [i, row] of Array.from(byId('spatial').querySelectorAll<HTMLElement>('.field-row')).entries())
+      row.hidden = i === 0 ? !this.has('zero') : i === 2 && !this.has('crush')
+    byId('advanced').style.display = this.has('shield') ? '' : 'none'
+    for (const [i, child] of Array.from(byId('advanced').children).entries())
+      (child as HTMLElement).hidden = i < 2 ? !this.has('hole') : i > 3 && !this.has('collapse')
+  }
+}

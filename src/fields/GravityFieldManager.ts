@@ -189,6 +189,10 @@ export class GravityFieldManager {
   releaseOwner(b: Body) {
     for (const f of [...this.fields]) if (f.hostile && f.owner === b.id) this.remove(f)
   }
+  clearPlayerFields() {
+    for (const f of [...this.fields]) if (!f.hostile) this.remove(f)
+    this.cancel()
+  }
   private remove(f: GravityField) {
     f.end()
     this.combos?.end(f)
@@ -205,7 +209,8 @@ export class GravityFieldManager {
       }
     if (this.preview && this.preview !== 'zero') {
       this.chargeTime = Math.min(cfg.crush.charge, this.chargeTime + dt + 1e-12)
-      if (this.chargeTime >= cfg.crush.threshold) this.preview = 'crush'
+      if (this.chargeTime >= cfg.crush.threshold && (!this.g.campaign || this.g.campaign.has('crush')))
+        this.preview = 'crush'
     }
     for (let i = this.fields.length - 1; i >= 0; i--) {
       const f = this.fields[i]
@@ -215,7 +220,7 @@ export class GravityFieldManager {
     const { world } = this.g.physics
     this.resolver.solve(
       world.bodies,
-      this.fields,
+      this.g.stage?.ambient.length ? [...this.fields, ...this.g.stage.ambient] : this.fields,
       world.gravity,
       this.resistanceOf,
       this.g.combat?.abilities.held?.body,

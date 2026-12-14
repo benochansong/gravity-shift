@@ -53,6 +53,7 @@ export class EnemyManager {
     readonly g: Game,
     signal: AbortSignal,
   ) {
+    if (g.progress) this.level = difficulty.find((d) => d.name === g.progress!.difficulty) ?? difficulty[1]
     this.waves = new EnemyWaveManager(this)
     this.graph = new GravityNavigationGraph(g)
     this.fx = new EnemyEffects(this, signal)
@@ -86,6 +87,7 @@ export class EnemyManager {
       { signal },
     )
     g.physics.gravity.resolver.modifier = (b, f, r) => {
+      // Ambient volumes share the same arbitration as player fields.
       if (f.kind === 'zero' && this.units.has(b)) return 0
       if (
         this.suppressed &&
@@ -257,6 +259,7 @@ export class EnemyManager {
   private nextNoise = 0
   after() {
     for (const e of this.units.values()) if (e.dead) this.remove(e)
+    if (this.g.campaign) return
     if (this.damage.health <= 0) this.finish(false)
     else if (this.g.battle!.timed && this.time >= cfg.duration - 1e-7) this.finish(true)
   }

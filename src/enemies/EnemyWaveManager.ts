@@ -93,6 +93,7 @@ export class EnemyWaveManager {
     try {
       this.best = Number(localStorage.getItem(this.key)) || 0
     } catch {}
+    if (m.g.stage) return
     if (!this.challenge) this.spawn.queue = [...(m.g.city!.mastery ? teams : squads)[m.g.city!.zone]]
     else this.next = 2.5
   }

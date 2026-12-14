@@ -9,7 +9,7 @@ declare global {
 test('Chamber: real input, fixed physics, aim, rotation, HUD and resize', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
-  await page.goto('/')
+  await page.goto('/?map=chamber')
   await page.evaluate(async () => {
     if (!window.game) throw Error('game failed to start')
     window.game.loop.stop()
