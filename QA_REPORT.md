@@ -39,7 +39,7 @@
 - Playwright에서 탭을 바꾸면 자동 포커스 때문에 문서가 계속 표시 상태로 남았다. [임시 프로필 탭 시험](docs/release/tabs-1.0.0.json)에서 Chrome과 Edge의 실제 hidden → visible 순서, 일시 정지, 포인터 해제와 재잠금을 검사했다. [별도 창 시험](docs/release/window-1.0.0.json)에서 복귀 후 음향·포인터와 최신 이어하기 메뉴를 검사했다. Windows WebKit은 보조 시험이다. macOS Safari, 운영체제 Alt+Tab과 사람의 완주·피로도는 검증하지 않았다.
 - 이전 [RC2 배포본](docs/release/production-1.0.0-rc.2.json), [탭](docs/release/tabs-1.0.0-rc.2.json), [창](docs/release/window-1.0.0-rc.2.json) 결과를 함께 보관했다. 창 시험의 states가 비어 있는 경우 실제 탭 숨김 검증은 별도 탭 시험에만 의존한다.
 - 타입 검사와 빌드, Oxlint, npm audit 취약점 0건, 정적 검사와 라이선스 고지 확인을 수행했다. Windows ZIP은 1,697,891바이트다. 18개 항목이 모두 dist와 SHA-256 기준으로 일치했다. ZIP SHA-256은 `cc5646ca744d564a9ed890da12d3c80c0e93aab1848cf2d4844cb3d5c2087ac0`이다.
-- 판정은 [출시 체크리스트](RELEASE_CHECKLIST.md)를 따른다. 공식 호스팅, 공개 태그와 GitHub Release는 실행하지 않았다.
+- 판정은 [출시 체크리스트](RELEASE_CHECKLIST.md)를 따른다. 공개 후 [GitHub Pages](https://benochansong.github.io/gravity-shift/)에서 Chrome 158로 새 게임, 포인터 잠금, 음향, 전체화면, 저장 왕복과 프로필 복원, 시험용 저장을 거친 02 진입을 확인했다. 게임 진입은 2,413ms, 02 진입은 1,142ms였다. 다른 출처의 시험용 iframe에서도 WebGL 2, 마우스 잠금, 새로고침 후 이어하기를 확인했다. itch.io 자체에서의 동작과 구분한다.
 
 ---
 

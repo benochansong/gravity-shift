@@ -16,6 +16,8 @@
 
 빠르게 중력을 바꿔 잔해를 휘두르는 전투에서 긴 프레임을 줄였습니다. 01 E에서 상승하면서 전진하고 회랑 틈으로 내려가는 방법을 안내합니다. 권장 설정은 Windows PC의 Chrome과 MEDIUM입니다. 대규모 파괴가 겹치는 순간 끊김이 남을 수 있습니다.
 
-사람의 무보조 완주, 저사양 기기, 장시간 플레이의 피로도와 접근성은 더 확인해야 합니다. [출시 조건](RELEASE_CHECKLIST.md)과 [남은 문제](KNOWN_ISSUES.md)를 확인하세요. 이번 작업에는 공개 배포와 정식 버전 태그가 포함되지 않습니다.
+사람의 무보조 완주, 저사양 기기, 장시간 플레이의 피로도와 접근성은 더 확인해야 합니다. [출시 조건](RELEASE_CHECKLIST.md)과 [남은 문제](KNOWN_ISSUES.md)를 확인하세요.
+
+[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)
 
 **DEFY GRAVITY. BREAK REALITY.**

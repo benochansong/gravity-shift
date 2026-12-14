@@ -91,4 +91,4 @@
 - [고부하 파괴와 연속 전투](PERFORMANCE_REPORT.md)에서 프레임 지연이 줄었고 10분 동안 중단이나 심각한 자원 누적이 없었다. 권장 Windows Chrome, Radeon 880M, 1080p MEDIUM은 세 번 모두 평균 60 FPS를 넘었다. 첫 동시 파괴와 블랙홀 사용 시 순간 지연은 여전히 관측됐다. 반복적인 진행 차단은 없었다.
 - [프로덕션](docs/release/production-1.0.0.json)과 [탭 복귀](docs/release/tabs-1.0.0.json), [음향과 포인터](docs/release/window-1.0.0.json)를 확인했다. Windows WebKit은 비교 실험이며 macOS와 Safari는 미검증이다. 터치 조작은 지원하지 않는다.
 - [검증 상세](QA_REPORT.md)에서 자동 조작으로 EASY·NORMAL 각 보스의 격파를 확인했다. 사람의 전체 캠페인 완주, 게임성, 피로도와 멀미는 평가하지 않았다. 이번 판정은 지원 환경의 기술적 출시 준비 범위다.
-- 런타임 원문 고지와 에셋 목록을 확인했다. 자체 코드·제작물의 외부 이용 허락과 공개 배포는 권리자 결정 사항이다. 공개 배포·태그·GitHub Release는 보류한다.
+- 런타임 원문 고지와 에셋 목록을 확인했다. 자체 코드·제작물의 외부 이용 허락과 공개 배포는 권리자 결정 사항이다. 공개 배포·태그·GitHub Release를 완료했다. [지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)

@@ -1,6 +1,8 @@
 # 정적 배포 안내
 
-대상은 GitHub Pages에 올릴 수 있는 정적 파일이다. 저장소의 Pages 설정, 권한, DNS와 공개 서비스를 변경하지 않는다. 로컬 게임은 계정이나 서버 API가 필요 없고 도메인 환경 변수도 사용하지 않는다.
+[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)
+
+표준 GitHub Pages 주소와 상대 경로를 사용한다. 자체 도메인과 DNS 설정은 변경하지 않았다.
 
 ## 빌드와 실행
 
@@ -20,11 +22,10 @@ npm run preview -- --host 127.0.0.1 --port 4173 --base /gravity-shift/ --strictP
 
 Windows PowerShell 7에서 빌드와 검사를 마치고 `./tools/package.ps1`을 실행한다. 로컬 artifacts 폴더에 버전별 ZIP과 SHA-256 파일을 생성하고 내부 파일 18개의 해시를 원본과 대조한다. 기존 파일이 있으면 새 `-Suffix`를 지정한다. 패키지는 Git 추적에서 제외한다. 다시 압축하면 타임스탬프로 인해 ZIP 자체의 해시는 달라질 수 있다. 동일한 설치에서 빌드 재현성을 비교할 때는 압축을 푼 파일별 해시를 사용한다.
 
-## 게시 승인을 받은 뒤
+## V1.0.0 공개 기록
 
-1. 배포 커밋과 빌드 환경을 기록한다. dist 안의 index.html, assets, mark.svg, sector1.jpg~sector10.jpg, THIRD_PARTY_NOTICES.txt를 한 단위로 보관한다. ZIP 안의 첫 단계에 index.html이 있어야 한다.
-2. GitHub Pages의 Actions 방식으로 승인된 커밋에서 위 빌드를 재현하고 **dist 내용만** Pages 아티팩트로 업로드한다. 저장소 루트, node_modules, 환경 파일과 테스트 결과를 포함하지 않는다. 자동 공개 워크플로는 포함하지 않았다.
-3. 호스트에서 HTTPS와 디렉터리 끝 슬래시를 유지한다. Vite의 상대 base와 쿼리 기반 진입을 사용하므로 별도 경로 재작성은 필요하지 않다. 새 탭에서 정적 파일, CREDITS 고지, 새 게임과 새로고침, 저장과 복구, 전체화면과 마우스 잠금을 확인한다.
-4. 문제가 생기면 직전 아티팩트를 재게시한다. 저장 형식이 바뀌었다면 이전 버전 호환성을 별도 프로필에서 먼저 확인한다. 브라우저 데이터는 배포 교체로 복구되지 않는다. 사이트 주소를 바꾸기 전 JSON 내보내기를 안내한다.
-
-공개 주소와 정식 버전 태그는 확정되지 않았다. 공급자 설정이나 자체 도메인 연결은 별도 승인 범위다.
+- 태그 V1.0.0은 커밋 `12ac226aaa159bc84a4b51700ee94cc0edc7e7bc`을 가리킨다. 정식 Release에는 브라우저용 ZIP과 SHA-256 확인 파일이 있다.
+- 공개 ZIP은 1,691,540바이트, SHA-256은 `8aaee8e8e66fbe49b32cc13a715b922ef3e70d5436bdc81f0c7595bb86e7deee`이다. Windows에서 압축한 파일과 컨테이너 해시는 다르며 18개 내부 파일은 모두 일치한다.
+- [최초 워크플로](https://github.com/benochansong/gravity-shift/actions/runs/49279146175)의 빌드와 Release는 성공했다. Pages 최초 활성화 작업은 권한 문제로 실패해 [gh-pages 브랜치 배포](https://github.com/benochansong/gravity-shift/actions/runs/49279630583)를 사용했다. 공개 파일 18개를 배포본과 대조했다.
+- 배포 원본은 `gh-pages` 브랜치 루트다. 정적 빌드와 `.nojekyll`만 포함한다. main에 푸시해도 사이트가 교체되지 않는다. 별도 배포 승인 시에만 검증한 빌드로 gh-pages를 갱신한다. 문제가 있다면 이전 배포본으로 복원한다.
+- 후속 검증 워크플로는 V1.0.0의 태그, ZIP과 실제 사이트가 일치하는지 확인한다. 다음 버전 배포 시 새 버전의 정보로 검증 대상을 변경한다.

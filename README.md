@@ -1,5 +1,7 @@
 # GRAVITY SHIFT — 중력의 반역자
 
+**[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)**
+
 **V1.0.0 · Windows PC 브라우저용 싱글 플레이**　[시작하기](GAME_GUIDE.md) · [검증 결과](QA_REPORT.md) · [출시 판정](RELEASE_CHECKLIST.md)
 
 중력의 방향을 바꾸고, 공간을 지배하며, 무너지는 세계를 무기로 활용하라.
