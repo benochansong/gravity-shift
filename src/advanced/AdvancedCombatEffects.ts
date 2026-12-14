@@ -233,7 +233,8 @@ export class AdvancedCombatEffects {
     const time = (t: number) => (t > 0 ? t.toFixed(1) + 's' : '준비')
     const ready = q.full && !u.cooldown && !u.running
     const hint = h.active ? (h.elapsed >= cfg.hole.early ? 'F 조기 폭발' : '흡수 중') : '휠 거리 조절'
-    this.panel.innerHTML = `<div><kbd>F</kbd> BLACK HOLE <b>${time(h.running ? h.remaining : h.cooldown)}</b></div>
+    if (!document.body.classList.contains('warzone'))
+      this.panel.innerHTML = `<div><kbd>F</kbd> BLACK HOLE <b>${time(h.running ? h.remaining : h.cooldown)}</b></div>
  <small>${h.targets.size}개 · ${h.active ? Math.round(h.mass) : 0}kg　${hint}</small>
  <div><kbd>C</kbd> SHIELD <b>${time(s.active ? s.remaining : s.cooldown)}</b></div>
  <small>${s.slots.size}/${g.upgrades.slots}　차단 ${s.blocks}　${s.hold < 0 ? 'C 길게 발사' : Math.floor(s.charge * 100) + '%'}</small>

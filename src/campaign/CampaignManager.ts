@@ -1,3 +1,5 @@
+import { settings as ux, hints as mapped, keyName } from '../input/Bindings'
+import { guide } from '../ui/Preferences'
 import { Session } from '../progression/Session'
 import { Arena } from '../progression/Arena'
 import { merge } from '../progression/Modes'
@@ -39,6 +41,17 @@ export class CampaignManager {
   cinema = el('cinema')
   panel = el('outcome')
   warning = el('save-warning')
+  performed = new Set<Power>()
+  get lesson() {
+    if (this.g.cycle || !ux.training || this.objective.skip || this.s.stage.id !== 1) return ''
+    const { zone } = this.s.cp
+    const steps: Power[] = zone === 1 ? ['push', 'pull', 'throw'] : zone === 3 ? ['dash', 'wave'] : []
+    const next = steps.find((k) => !this.performed.has(k))
+    if (next) return mapped(keys[next]) + '  ·  H 생략'
+    if (zone === 3 && !this.performed.has('throw')) return mapped('Q 전환 → 우클릭 → 잡고 좌클릭')
+    return ''
+  }
+  private hintStep = 0
   looked = false
   time = 0
   lastShift = -5
@@ -103,6 +116,7 @@ export class CampaignManager {
     this.stamp = JSON.stringify(g.disk)
     this.session = new Session(this, g)
     this.objective = new ObjectiveManager(g, s, new EncounterManager(g, s, boss))
+    this.objective.skip = !!g.cycle || !ux.training
     this.hazard = new HazardManager(g, s)
     document.querySelector('header small')!.textContent = stageName(stage.id) + '  /  ' + stage.name
     byId('difficulty').parentElement!.hidden = true
@@ -355,7 +369,7 @@ export class CampaignManager {
       e.intro = ''
       if (!e.boss) this.persist()
     }
-    if (this.time - this.lastHint > 18 && this.time > 12 && this.time > this.until) {
+    if (ux.hints && this.time - Math.max(0, this.lastHint) > ux.interval && this.time > this.until) {
       const k = this.objective.current
       const hints: Partial<Record<typeof k, string>> = {
         wall: '왼쪽 벽에 착지하세요. 기둥에 막히면 1로 내려와 뒤쪽으로 돌아가세요.',
@@ -369,7 +383,19 @@ export class CampaignManager {
         fight:
           this.g.boss?.spec.tip ?? '전환과 투척을 섞어 에너지를 벌고, 적이 떨어뜨린 초록 셀로 회복하세요.',
       }
-      if (hints[k]) this.tell(hints[k]!, 5)
+      this.hintStep = Math.min(3, this.hintStep + 1)
+      this.tell(
+        this.hintStep === 1
+          ? '주변을 살펴보고 ◇ 표식과 거리를 확인하세요'
+          : this.hintStep === 2
+            ? (hints[k] ?? this.objective.label)
+            : '◇ ' +
+              this.objective.label +
+              ' · ' +
+              Math.ceil(this.objective.position().distanceTo(this.g.player.body.position)) +
+              ' m',
+        5,
+      )
       this.lastHint = this.time
     }
     return false
@@ -409,6 +435,10 @@ export class CampaignManager {
       this.transition()
       return
     }
+    if (prior !== this.objective.current) {
+      this.lastHint = this.time
+      this.hintStep = 0
+    }
     if (prior !== this.objective.current && ['switch', 'data', 'glass', 'uplink'].includes(prior)) {
       const p = new Vector3(...s.points[prior]!)
       g.advanced!.effects.flash(p, 0x64ffce, 5)
@@ -421,6 +451,8 @@ export class CampaignManager {
       c = g.battle!,
       t = s.cp.stats
     return {
+      impact: Math.max(t.impact, g.battle!.stats.impact),
+      ultimate: t.ultimate + g.battle!.stats.ultimate,
       seconds: t.seconds + this.time,
       score: t.score + m.score,
       kills: t.kills + m.kills,
@@ -462,7 +494,14 @@ export class CampaignManager {
       this.s.zone.name +
       '</small><h2>' +
       reason +
-      '</h2><button>R　체크포인트로 복귀</button><a href="/">메인 메뉴</a>'
+      '</h2><p>' +
+      stageName(this.s.stage.id) +
+      '　' +
+      mapped(this.objective.label) +
+      '</p><button>R　체크포인트로 복귀</button><button id="help-fail">설정 · 난이도</button><a href="/">메인 메뉴</a><details><summary>HOW TO PLAY</summary>' +
+      guide() +
+      '</details>'
+    byId('help-fail').onclick = () => this.g.pause(true, true)
     this.panel.querySelector('button')!.onclick = () => this.retry()
   }
   private transition() {
@@ -538,7 +577,7 @@ export class CampaignManager {
           grade: Math.max(balance.ranks.indexOf(r.grade), old?.grade ?? 0),
           wave: 0,
           combo: Math.max(t.combo, old?.combo ?? 0),
-          impact: Math.max(g.battle!.stats.impact, old?.impact ?? 0),
+          impact: Math.max(t.impact, old?.impact ?? 0),
           splits: [],
         }
         this.commit(() => this.report(r, t))
@@ -590,7 +629,7 @@ export class CampaignManager {
         ? '<button>다시 실험</button>'
         : '<a id="boss-next" href="?map=' + this.g.map + '">탈출 시작 →</a>') +
       this.session.report() +
-      '<a href="/">메인 메뉴</a>'
+      '<a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
     if (b.lab) this.panel.querySelector('button')!.onclick = () => location.reload()
   }
   private report(r: ReturnType<typeof result>, t: Stats) {
@@ -630,6 +669,10 @@ export class CampaignManager {
       t.dodges +
       '　환경 ' +
       t.environment +
+      '　최대 충돌 ' +
+      t.impact +
+      '　궁극기 ' +
+      t.ultimate +
       '</p><p>선택 ' +
       r.count +
       '/3　기록 ' +
@@ -668,7 +711,7 @@ export class CampaignManager {
           '　 /　 스테이지 재도전 가능</p>'
         : '<a href="?map=' + this.g.map + '">다음 스테이지 →</a>') +
       this.session.report() +
-      '<a href="/">메인 메뉴</a>'
+      '<a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
   }
   draw() {
     this.session.draw()
@@ -709,8 +752,10 @@ export class CampaignManager {
           '　 /　 ' +
           s.zone.name +
           '</small><b>' +
-          this.sequence[index] +
-          '</b><small>SPACE　건너뛰기</small>'
+          mapped(this.sequence[index] || '') +
+          '</b><small>' +
+          keyName('Space') +
+          '　건너뛰기</small>'
       }
       return
     }
@@ -728,8 +773,10 @@ export class CampaignManager {
     const edge = y < 0.14 ? Math.max(0.3, 1 - 640 / innerWidth) : 0.84
     this.compass.hidden = !!g.boss && !behind && Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.8
     this.compass.style.left = 50 + Math.max(-edge, Math.min(edge, x)) * 50 + '%'
-    this.compass.style.top = 50 + y * 50 + '%'
-    this.compass.textContent = (behind ? '↶ ' : '◇ ') + Math.round(d) + ' m'
+    this.compass.style.top = 50 + Math.min(0.45, Math.max(-0.48, y)) * 50 + '%'
+    const compass = (behind ? '↶ ' : '◇ ') + Math.round(d) + ' m'
+    if (this.compass.textContent !== compass) this.compass.textContent = compass
+    s.marker.scale.setScalar(ux.hints && this.hintStep === 3 ? 1.5 : 1)
     s.marker.position.copy(p)
     s.marker.quaternion.copy(camera.quaternion)
     s.marker.visible = o.current !== 'fight' && d > 2
@@ -750,12 +797,14 @@ export class CampaignManager {
       : ''
     this.mission.innerHTML =
       '<small>' +
+      stageName(s.stage.id) +
+      '  ·  ' +
       'ABCDEFG'[s.cp.zone] +
       '　 /　 ' +
       s.zone.name +
       timer +
       '</small><b>' +
-      o.label +
+      mapped(o.label) +
       '</b><small>' +
       o.completed.size +
       '/' +
@@ -775,13 +824,7 @@ export class CampaignManager {
         .map((n, i) => (opt[i] ? '✓ ' : '○ ') + n)
         .join('　') +
       '</p>'
-    this.radio.textContent = this.hazard.warning || (this.time < this.until ? this.message : '')
+    this.radio.textContent = mapped(this.hazard.warning || (this.time < this.until ? this.message : ''))
     document.body.classList.toggle('explore', !g.boss && !g.enemies!.units.size)
-    byId('spatial').hidden = !this.has('local')
-    for (const [i, row] of Array.from(byId('spatial').querySelectorAll<HTMLElement>('.field-row')).entries())
-      row.hidden = i === 0 ? !this.has('zero') : i === 2 && !this.has('crush')
-    byId('advanced').style.display = this.has('shield') ? '' : 'none'
-    for (const [i, child] of Array.from(byId('advanced').children).entries())
-      (child as HTMLElement).hidden = i < 2 ? !this.has('hole') : i > 3 && !this.has('collapse')
   }
 }

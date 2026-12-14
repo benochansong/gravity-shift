@@ -148,90 +148,96 @@ for (const s of bosses) {
     if (s.stage === 6 || s.stage === 10) expect(out.shifts).toBeGreaterThan(0)
     expect(out.reward).toBeUndefined()
   })
-  test('boss assisted aim, live AI and stage powers ' + s.id, async ({ page }) => {
-    test.setTimeout(240000)
-    await page.routeWebSocket(/.*/, () => {})
-    await page.goto('/?map=boss&god=1&stage=' + s.stage)
-    const out = await page.evaluate(() => {
-      const g = window.game,
-        b = g.boss!,
-        m = b.model,
-        a = g.combat!.abilities,
-        cam = g.view.camera,
-        keys = g.input.keys,
-        body = g.player.body
-      g.loop.stop()
-      let end = 0,
-        shots = 0,
-        moves = 0
-      const delta = m.pos.clone(),
-        forward = delta.clone(),
-        q = g.view.heading.clone()
-      for (let i = 0; i < 120 * 960 && !b.run && !g.campaign!.frozen; i++) {
-        g.step()
-        if (i % 18) continue
-        const p = m.parts
-          .filter((p) => p.hp && p.kind === 'weak')
-          .sort(
-            (x, y) => x.sphere.center.distanceTo(body.position) - y.sphere.center.distanceTo(body.position),
-          )[0]
-        const target = (b.exposed ? m.core : (p ?? m.core)).sphere
-        delta.copy(target.center).sub(body.position)
-        const range = delta.length() - target.radius
-        keys.clear()
-        const up = g.player.up
-        const plane = delta.clone().projectOnPlane(up)
-        if (plane.length() > 4) {
-          forward.set(0, 0, -1).applyQuaternion(g.view.heading)
-          q.setFromUnitVectors(forward, plane.normalize())
-          g.view.heading.premultiply(q).normalize()
-          keys.add('KeyW')
-          moves++
-        }
-        if (range > 14 && i % 180 === 0) {
-          const axis =
-            Math.abs(delta.x) > Math.abs(delta.y)
-              ? Math.abs(delta.z) > Math.abs(delta.x)
-                ? 2
-                : 0
-              : Math.abs(delta.z) > Math.abs(delta.y)
-                ? 2
-                : 1
-          const v = delta.getComponent(axis)
-          g.shift(axis === 0 ? (v < 0 ? 2 : 3) : axis === 1 ? (v < 0 ? 0 : 1) : v < 0 ? 4 : 5)
-        }
-        if (i % 90 === 0 && range <= 15) {
-          cam.position.copy(body.position)
-          cam.lookAt(target.center)
-          if (g.campaign!.has('collapse') && g.advanced!.gauge.full) g.advanced!.action('KeyX')
-          else {
-            a.action('Attack')
-            a.action('Release')
-            shots++
+  for (const basic of s.stage === 10 ? [false, true] : [false])
+    test(
+      'boss assisted aim, live AI and stage powers ' + s.id + (basic ? ' · no ultimate' : ''),
+      async ({ page }) => {
+        test.setTimeout(240000)
+        await page.routeWebSocket(/.*/, () => {})
+        await page.goto('/?map=boss&god=1&stage=' + s.stage)
+        const out = await page.evaluate((basic) => {
+          const g = window.game,
+            b = g.boss!,
+            m = b.model,
+            a = g.combat!.abilities,
+            cam = g.view.camera,
+            keys = g.input.keys,
+            body = g.player.body
+          g.loop.stop()
+          let end = 0,
+            shots = 0,
+            moves = 0
+          const delta = m.pos.clone(),
+            forward = delta.clone(),
+            q = g.view.heading.clone()
+          for (let i = 0; i < 120 * 960 && !b.run && !g.campaign!.frozen; i++) {
+            g.step()
+            if (i % 18) continue
+            const p = m.parts
+              .filter((p) => p.hp && p.kind === 'weak')
+              .sort(
+                (x, y) =>
+                  x.sphere.center.distanceTo(body.position) - y.sphere.center.distanceTo(body.position),
+              )[0]
+            const target = (b.exposed ? m.core : (p ?? m.core)).sphere
+            delta.copy(target.center).sub(body.position)
+            const range = delta.length() - target.radius
+            keys.clear()
+            const up = g.player.up
+            const plane = delta.clone().projectOnPlane(up)
+            if (plane.length() > 4) {
+              forward.set(0, 0, -1).applyQuaternion(g.view.heading)
+              q.setFromUnitVectors(forward, plane.normalize())
+              g.view.heading.premultiply(q).normalize()
+              keys.add('KeyW')
+              moves++
+            }
+            if (range > 14 && i % 180 === 0) {
+              const axis =
+                Math.abs(delta.x) > Math.abs(delta.y)
+                  ? Math.abs(delta.z) > Math.abs(delta.x)
+                    ? 2
+                    : 0
+                  : Math.abs(delta.z) > Math.abs(delta.y)
+                    ? 2
+                    : 1
+              const v = delta.getComponent(axis)
+              g.shift(axis === 0 ? (v < 0 ? 2 : 3) : axis === 1 ? (v < 0 ? 0 : 1) : v < 0 ? 4 : 5)
+            }
+            if (i % 90 === 0 && range <= 15) {
+              cam.position.copy(body.position)
+              cam.lookAt(target.center)
+              if (!basic && g.campaign!.has('collapse') && g.advanced!.gauge.full) g.advanced!.action('KeyX')
+              else {
+                a.action('Attack')
+                a.action('Release')
+                shots++
+              }
+            }
+            if (i % 1800 === 0) end = b.hp
           }
-        }
-        if (i % 1800 === 0) end = b.hp
-      }
-      return {
-        stage: b.spec.stage,
-        hp: b.hp,
-        secs: b.time,
-        history: b.history,
-        shots,
-        moves,
-        broken: b.broken,
-        ultimate: b.ultimate,
-        end,
-        state: b.state,
-        powers: g.stage!.cp.powers,
-        zone: g.stage!.cp.zone,
-      }
-    })
-    console.log('assisted aiming', JSON.stringify(out))
-    expect(out.powers).toEqual(unlocked(s.stage, out.zone))
-    expect(out.hp).toBe(0)
-    expect(out.history.length).toBe(s.phases.length)
-  })
+          return {
+            stage: b.spec.stage,
+            hp: b.hp,
+            secs: b.time,
+            history: b.history,
+            shots,
+            moves,
+            broken: b.broken,
+            ultimate: b.ultimate,
+            end,
+            state: b.state,
+            powers: g.stage!.cp.powers,
+            zone: g.stage!.cp.zone,
+          }
+        }, basic)
+        if (basic) expect(out.ultimate).toBe(0)
+        console.log('assisted aiming', JSON.stringify(out))
+        expect(out.powers).toEqual(unlocked(s.stage, out.zone))
+        expect(out.hp).toBe(0)
+        expect(out.history.length).toBe(s.phases.length)
+      },
+    )
 }
 test('boss field priority, armor, player hole, shield and ultimate', async ({ page }) => {
   await page.routeWebSocket(/.*/, () => {})

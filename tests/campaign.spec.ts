@@ -87,11 +87,14 @@ test('menu, camera, jump, gravity tutorial, checkpoint reload, resume and corrup
   await other.locator('[data-cmd="1"]').click()
   await other.waitForFunction(() => window.game?.campaign?.time! > 0)
   expect(await other.evaluate(() => window.game.enemies!.damage.health)).toBe(100)
+  const backup = await other.evaluate((k) => localStorage.getItem(k + '.previous'), key)
+  expect(backup).toBeTruthy()
   await other.evaluate((k) => localStorage.setItem(k, '{'), key)
   await other.goto('/')
   await expect(other.locator('#campaign-menu')).toContainText('백업 후 복구')
   await other.getByText('백업 후 복구').click()
-  await expect(other.locator('[data-cmd="1"]')).toBeDisabled()
+  await expect(other.locator('[data-cmd="1"]')).toBeEnabled()
+  expect(await other.evaluate((k) => localStorage.getItem(k), key)).toBe(backup)
 })
 test('chapter I + II | all zones, restored entry states, gated physics and assisted transitions', async ({
   page,

@@ -1,3 +1,4 @@
+import { hints } from '../input/Bindings'
 import { checkpoint, decode, key, type CampaignProgress as Data } from '../campaign/CampaignSaveSystem'
 import { balance } from '../mastery/CombatBalanceConfig'
 import { keys } from '../campaign/StageConfig'
@@ -35,7 +36,7 @@ export const extra = [
   'CHARACTER CUSTOMIZATION',
   'ACHIEVEMENTS',
   'PERSONAL RECORDS',
-  'ABILITY INFORMATION',
+  'HOW TO PLAY',
   'RESPEC',
   'UPGRADE HISTORY',
 ]
@@ -121,6 +122,21 @@ export function dashboard(
               name +
                 '<small>' +
                 (mode === 'master' ? '<br>' + goals[i] + '　' + grades[p.grades[i]] : '　→') +
+                '<br>' +
+                d.difficulty +
+                ' · ' +
+                (mode === 'rush' && i === 1 ? 'BASE' : 'TRAINED') +
+                Object.entries(p.best)
+                  .filter(([id]) => id.startsWith(mode + ' / ' + name + ' / ' + d.difficulty + ' / '))
+                  .map(
+                    ([, v]) =>
+                      '<br>BEST　' +
+                      (mode === 'endless' ? v.wave + ' WAVE' : v.time.toFixed(1) + 's') +
+                      ' · ' +
+                      v.score +
+                      ' PTS',
+                  )
+                  .join('') +
                 '</small>',
               !clear(d),
             ),
@@ -170,7 +186,14 @@ export function dashboard(
           .map((name, b) =>
             btn(
               'node' + b * 5,
-              '<span style="color:' + colors[b] + '">' + (j === b ? '◆ ' : '◇ ') + name + '</span>',
+              '<span style="color:' +
+                colors[b] +
+                '">' +
+                (j === b ? '◆ ' : '◇ ') +
+                name +
+                ' · ' +
+                p.ranks.slice(b * 5, b * 5 + 5).reduce((a, v) => a + v, 0) +
+                '/13</span>',
             ),
           )
           .join('') +
@@ -354,7 +377,7 @@ export function dashboard(
             '<p>' +
             k.toUpperCase() +
             '　' +
-            v +
+            hints(v) +
             '　' +
             (d.powers.some((x) => x === k) ? '✓' : '본편 해금 필요') +
             '</p>',

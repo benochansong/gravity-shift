@@ -136,6 +136,7 @@ export class ComboTracker {
       (options.air ? 45 : 0) +
       (options.wall ? 55 : 0) +
       (options.structure ? 90 : 0) +
+      (options.debris ? 45 : 0) +
       (options.chain ? 80 : 0) +
       (options.critical ? 100 : 0) +
       (options.clean ? 25 : 0)

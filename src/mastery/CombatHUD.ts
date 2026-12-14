@@ -1,3 +1,4 @@
+import { hints, keyName } from '../input/Bindings'
 import { Vector3 as V } from 'three'
 import { get } from '../ui/HUD'
 import type { CombatManager } from './CombatManager'
@@ -253,7 +254,7 @@ export class CombatHUD {
             e.price(k) +
             extra +
             '</b>' +
-            labels[k] +
+            hints(k === 'wave' ? '좌클릭 길게 충격파' : k === 'throw' ? '잡고 좌클릭 투척' : labels[k]) +
             ((timers[k] ?? 0) > 0 ? ' · ' + timers[k]!.toFixed(1) + 's' : '') +
             '</div>'
           )
@@ -262,9 +263,13 @@ export class CombatHUD {
       this.panel.innerHTML =
         '<section><h3>ENERGY　' +
         Math.floor(e.value) +
-        ' / 100</h3>' +
+        ' / ' +
+        g.upgrades.energy +
+        '</h3>' +
         costs +
-        '<div>X 궁극기　' +
+        '<div>' +
+        keyName('KeyX') +
+        ' 궁극기　' +
         a.gauge.value +
         '%　' +
         a.collapse.cooldown.toFixed(1) +
@@ -279,7 +284,7 @@ export class CombatHUD {
               '</b>' +
               r.name +
               '<small>' +
-              r.hint +
+              hints(r.hint) +
               ' · ' +
               r.points +
               '</small></div>',

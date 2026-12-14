@@ -214,8 +214,9 @@ export class CombatSystem {
       ? `${action} · ${t.name(o)} · ${o.body.mass || '고정'}${o.body.mass ? 'kg' : ''} · 저항 ${Math.round(t.resistance(o) * 100)}%`
       : ''
     const status = (v: number) => (v ? v.toFixed(1) + 's' : '준비')
-    get('combat').innerHTML =
-      `밀기 ${status(cd.push)}　당기기 ${held ? '유지' : status(cd.pull)}　투척 ${status(cd.throw)}<br>충격파 ${status(cd.wave)}　명중 ${impact.hits}　최대 연쇄 ${impact.bestChain}`
+    if (!this.g.battle)
+      get('combat').innerHTML =
+        `밀기 ${status(cd.push)}　당기기 ${held ? '유지' : status(cd.pull)}　투척 ${status(cd.throw)}<br>충격파 ${status(cd.wave)}　명중 ${impact.hits}　최대 연쇄 ${impact.bestChain}`
     const [id, label] = zones[this.zone]
     const title = this.g.city
       ? cityZones[this.zone]

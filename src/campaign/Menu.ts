@@ -1,3 +1,6 @@
+import { guide, preferences, applyOptions } from '../ui/Preferences'
+import { tr } from '../input/Bindings'
+import { decode } from './CampaignSaveSystem'
 import { front } from '../presentation/Front'
 import { dashboard, extra } from '../progression/Dashboard'
 import { derive } from '../progression/Profile'
@@ -11,16 +14,21 @@ export function menu() {
   root.id = 'campaign-menu'
   document.body.append(root)
   front(root)
+  applyOptions()
   let d: CampaignProgress | null = null
   try {
     d = read()
   } catch {
     root.innerHTML =
-      '<h2>저장본을 열 수 없습니다</h2><p>저장소 권한을 확인하고 다시 시도하세요. 복구를 선택하면 기존 데이터를 별도로 보관하고 본편만 초기화합니다.</p><button>백업 후 복구</button> <a href="?map=chamber">실험실</a>'
+      '<h2>저장본을 열 수 없습니다</h2><p>저장소 권한을 확인하고 다시 시도하세요. 복구를 선택하면 기존 데이터를 별도로 보관하고 최근 정상본으로 복구합니다. 정상본이 없으면 새로 시작합니다.</p><button>백업 후 복구</button> <a href="?map=chamber">실험실</a>'
     root.querySelector('button')!.onclick = () => {
       try {
         localStorage.setItem(key + '.backup.' + Date.now(), localStorage.getItem(key) || '')
-        localStorage.removeItem(key)
+        const previous = localStorage.getItem(key + '.previous')
+        if (previous) {
+          decode(previous)
+          localStorage.setItem(key, previous)
+        } else localStorage.removeItem(key)
         location.reload()
       } catch {
         alert('백업에 실패해 초기화하지 않았습니다.')
@@ -31,7 +39,14 @@ export function menu() {
   let stamp = JSON.stringify(d)
   let level = d?.difficulty || 'NORMAL'
   const store = (p: CampaignProgress) => {
-    if (JSON.stringify(read()) !== stamp) {
+    let current
+    try {
+      current = JSON.stringify(read())
+    } catch {
+      alert('저장본 읽기 오류 · 변경하지 않았습니다.')
+      return false
+    }
+    if (current !== stamp) {
       alert('저장본이 다른 창에서 변경되었습니다. 새로고침하세요.')
       return false
     }
@@ -59,8 +74,16 @@ export function menu() {
     'CREDITS',
     ...extra,
   ]
+  let tab = 0
+  const groups = [
+    [0, 1, 2, 8],
+    [9, 10, 11],
+    [12, 13, 14, 15, 16],
+    [3, 17, 18, 5, 19, 6, 7],
+  ]
   const open = (i = -1) => {
     const links =
+      '<button data-cmd="4">CHALLENGES</button>' +
       '<a href="?map=boss&stage=3">GRAVITY BOSS LAB · M 설정</a>' +
       document.querySelector('dialog nav')!.innerHTML
     const cards = stages
@@ -86,6 +109,7 @@ export function menu() {
           '</strong>' +
           s.region +
           '　' +
+          '기획 ' +
           s.minutes +
           '분<p>' +
           s.story +
@@ -161,17 +185,19 @@ export function menu() {
       (d?.growth.level ?? 1) +
       '</p></div>' +
       (i < 0
-        ? '<div class="commands">' +
-          [
-            [0, 1, 2, 8],
-            [9, 10, 11, 4],
-            [12, 13, 14, 15, 16],
-            [3, 17, 18, 5, 6, 7],
-          ]
+        ? '<div class="flight"><div class="tabs">' +
+          ['STORY CAMPAIGN', 'BATTLE MODES', 'PROGRESSION', 'EXTRAS']
             .map(
-              (group, j) =>
+              (name, k) =>
+                '<button data-tab="' + k + '" aria-pressed="' + (k === tab) + '">' + name + '</button>',
+            )
+            .join('') +
+          '</div><div class="commands">' +
+          [groups[tab]]
+            .map(
+              (group) =>
                 '<section class="command-list"><h3>' +
-                ['STORY CAMPAIGN', 'BATTLE MODES', 'PROGRESSION', 'EXTRAS'][j] +
+                ['STORY CAMPAIGN', 'BATTLE MODES', 'PROGRESSION', 'EXTRAS'][tab] +
                 '</h3>' +
                 group
                   .map(
@@ -182,10 +208,36 @@ export function menu() {
                       (k === 1 && (!d || d.finished) ? 'disabled' : '') +
                       '>' +
                       commands[k] +
+                      (tr('ko|en') === 'ko'
+                        ? '<span>' +
+                          [
+                            '새 게임',
+                            '이어하기',
+                            '스테이지 선택',
+                            '실험실',
+                            '도전',
+                            '기록 보관소',
+                            '설정',
+                            '제작진',
+                            '회차 플레이',
+                            '보스 연전',
+                            '무한 생존',
+                            '특별 도전',
+                            '강화실',
+                            '스킬 트리',
+                            '마스터 기술',
+                            '전투 빌드',
+                            '전투복',
+                            '업적',
+                            '개인 기록',
+                            '조작법',
+                          ][k] +
+                          '</span>'
+                        : '') +
                       (k === 1 && d && !d.finished
                         ? '<small> ' + stageName(d.cp.stage) + ' / ' + 'ABCDEFG'[d.cp.zone] + '</small>'
                         : k >= 8 && k <= 11 && !d?.campaignClear
-                          ? '<small> ◇</small>'
+                          ? '<small> ◇ ' + tr('최종 탈출 후|Finish campaign') + '</small>'
                           : '') +
                       '</button>',
                   )
@@ -193,12 +245,22 @@ export function menu() {
                 '</section>',
             )
             .join('') +
-          '</div>'
+          '</div></div><div class="build-info">PC　 /　 V 0.1.0　 ·　 BUILD 14　　 ↑ ↓　 /　 ENTER　 /　 ESC</div>'
         : '<div class="sub-menu"><button id="back">← MENU</button><h2>' +
           commands[i] +
           '</h2>' +
           (pages[i] || '') +
           '</div>')
+    root.scrollTop = 0
+    root.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          tab = Number(b.dataset.tab)
+          open()
+          root.querySelector<HTMLButtonElement>('[data-tab][aria-pressed=true]')!.focus()
+        }),
+    )
+    if (i === 19) root.querySelector('.sub-menu')!.insertAdjacentHTML('beforeend', guide())
     if (i >= 8 || i === 6) dashboard(root, d ?? fresh(), i, store, open)
     root.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach(
       (b) =>
@@ -241,17 +303,40 @@ export function menu() {
     const back = root.querySelector<HTMLButtonElement>('#back')
     if (back) back.onclick = () => open()
     const select = root.querySelector('select')
+    if (i === 6) {
+      const host = document.createElement('div')
+      root.querySelector('.sub-menu')!.append(host)
+      preferences(host)
+    }
     if (select)
       select.onchange = () => {
         level = select.value
         if (d) {
-          d.difficulty = level
-          store(d)
+          const next = structuredClone(d)
+          next.difficulty = level
+          if (!store(next)) {
+            level = d.difficulty
+            select.value = level
+          }
         }
       }
   }
-  open()
+  open(location.hash === '#upgrade' ? 12 : -1)
   window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented) return
     if (e.key === 'Escape') open()
+    if (
+      root.querySelector('.flight') &&
+      ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+    ) {
+      e.preventDefault()
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        tab = (tab + (e.key === 'ArrowLeft' ? 3 : 1)) % 4
+        open()
+      }
+      const items = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cmd]:enabled'))
+      const k = items.indexOf(document.activeElement as HTMLButtonElement)
+      items[k < 0 ? 0 : (k + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length].focus()
+    }
   })
 }

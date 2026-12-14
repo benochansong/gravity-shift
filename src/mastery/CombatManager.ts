@@ -22,6 +22,7 @@ import { CombatHUD } from './CombatHUD'
 import { config } from '../config/GameConfig'
 const dt = config.step
 const stats = () => ({
+  ultimate: 0,
   dealt: 0,
   impact: 0,
   blocks: 0,
@@ -489,8 +490,8 @@ export class CombatManager {
               : 1
       this.charge(gain, ability, src)
       if (ability !== 'collapse') {
-        if (e.dead) this.energy.add(heavy ? 15 : normal ? 8 : 12, e.kind, this.time)
-        else if (broken) this.energy.add(3, '장갑 파괴', this.time)
+        if (e.dead) this.energy.add(heavy ? 15 : normal ? 9 : 12, e.kind, this.time)
+        else if (broken) this.energy.add(5, '장갑 파괴', this.time)
       }
       if (e.dead && ability !== 'collapse') this.cells.drop(e)
     }
@@ -638,7 +639,13 @@ export class CombatManager {
     const a = this.g.combat!.abilities
     if (a.held && !energy.use(cfg.cost.pull * dt)) a.action('Drop')
     if (advanced.shield.active && !energy.use(cfg.cost.orbit * dt)) advanced.shield.stop()
-    this.engaged = this.time - this.lastCombat < 5 || [...m.units.values()].some((e) => e.target)
+    this.engaged = !!this.g.boss || (m.units.size > 0 && this.time - this.lastCombat < 5)
+    if (!this.engaged)
+      for (const unit of m.units.values())
+        if (unit.target) {
+          this.engaged = true
+          break
+        }
     energy.tick(
       dt,
       this.engaged,

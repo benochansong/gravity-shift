@@ -133,6 +133,6 @@ test('boss lab difficulty matrix and recovery', async ({ page }) => {
       })
       expect(sample.cd).toBeCloseTo(a.cooldown * d.delay)
       expect(sample.warning).toBeCloseTo(warn(a, d))
-      expect(sample.exposure).toBeCloseTo(4 * d.expose)
+      expect(sample.exposure).toBeCloseTo(4 * d.expose + (s.stage === 3 ? 0.5 : 0.25))
     }
 })

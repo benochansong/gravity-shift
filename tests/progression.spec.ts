@@ -98,6 +98,7 @@ test('progression B H O Q | shop clicks, save failure, import guard, plus and la
       .locator('[data-action="' + a + '"]')
       .first()
       .click()
+  await page.locator('[data-tab="2"]').click()
   await page.locator('[data-cmd="13"]').click()
   page.on('dialog', (d) => d.accept())
   await page.evaluate(() => {
@@ -109,6 +110,7 @@ test('progression B H O Q | shop clicks, save failure, import guard, plus and la
   const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
   expect((await read()).gp).toBe(70000)
   await page.reload()
+  await page.locator('[data-tab="2"]').click()
   await page.locator('[data-cmd="13"]').click()
   for (let i = 0; i < 5; i++) {
     if (i) await click('node' + i)
@@ -121,9 +123,11 @@ test('progression B H O Q | shop clicks, save failure, import guard, plus and la
   await click('load1')
   expect((await read()).growth.masters).toEqual([4])
   await page.goto('/')
+  await page.locator('[data-tab="2"]').click()
   await page.locator('[data-cmd="16"]').click()
   await click('suit1')
   await page.goto('/')
+  await page.locator('[data-tab="0"]').click()
   await page.locator('[data-cmd="8"]').click()
   await click('plus')
   await page.waitForFunction(() => window.game?.cycle)

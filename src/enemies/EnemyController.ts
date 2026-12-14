@@ -176,7 +176,11 @@ export class EnemyController {
     if (time >= e.nextThink) {
       e.nextThink =
         time +
-        Math.min(0.24, Math.max(0.1, (e.pos.distanceToSquared(m.player) > 625 ? 0.21 : 0.14) * m.level.delay))
+        (e.body.id % 5) * 0.003 +
+        Math.min(
+          0.28,
+          Math.max(0.1, (e.pos.distanceToSquared(m.player) > 625 ? 0.24 : 0.134) * m.level.delay),
+        )
       this.think(e)
     }
     if (e.anchored || flight || e.grounded || zero || e.kind === 'Assassin') m.combat.tick(e)

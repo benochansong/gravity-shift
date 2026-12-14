@@ -1,3 +1,4 @@
+import { logical, settings, shared, binds } from './Bindings'
 export class InputManager {
   readonly keys = new Set<string>()
   private jump = false
@@ -14,45 +15,67 @@ export class InputManager {
     active: () => boolean,
     unlock: () => void,
     combat = false,
+    state = () => ({ held: false, shield: false }),
   ) {
     const options = { signal: this.listeners.signal }
+    const up = (a: string) => {
+      if (!this.keys.delete(a) || !active()) return
+      if (a === 'Attack' || a === 'Wave') action(a === 'Wave' ? 'ReleaseWave' : 'Release')
+      else if (a === 'Pull') action('Drop')
+      else if (['KeyE', 'KeyZ', 'KeyC', 'Crush', 'Volley'].includes(a)) action('End' + (shared[a] || a))
+    }
+    const toggled = (a: string) =>
+      settings.toggle && ['Attack', 'Pull', 'KeyE', 'KeyZ', 'Wave', 'Crush', 'Volley', 'KeyC'].includes(a)
+    const down = (a: string) => {
+      if (!a || (!active() && !['KeyP', 'F2'].includes(a))) return
+      if (this.keys.has(a) && toggled(a)) return up(a)
+      const { held, shield } = state()
+      if ((a === 'Throw' && !held) || (a === 'Wave' && held) || (a === 'Volley' && !shield)) return
+      if (a === 'Attack' && held && binds.Throw) return
+      if (a === 'KeyC' && shield && binds.Volley) return
+      if (shared[a] && this.keys.has(shared[a])) return
+      if (Object.keys(shared).some((k) => shared[k] === a && this.keys.has(k))) return
+      unlock()
+      this.keys.add(a)
+      if (a === 'Space') this.jump = true
+      else action(shared[a] || a)
+      if ((a === 'Attack' && held) || a === 'Throw' || (settings.toggle && a === 'KeyC' && !shield))
+        this.keys.delete(a)
+    }
+    const release = (a: string) => {
+      if (!toggled(a)) up(a)
+    }
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.metaKey || e.repeat) return
-        if (active() && (e.altKey || this.keys.has(this.modifier)) && /^(Digit|Numpad)[1-6]$/.test(e.code)) {
+        if (e.defaultPrevented || e.metaKey || e.repeat || e.isComposing) return
+        const code = logical(e.code)
+        if (
+          active() &&
+          (e.altKey || this.keys.has(binds.KeyB ? 'KeyB' : this.modifier)) &&
+          /^(Digit|Numpad)[1-6]$/.test(code)
+        ) {
           e.preventDefault()
-          action('Local' + e.code.at(-1))
+          action('Local' + code.at(-1))
           return
         }
-        if (e.altKey) return
-        if (e.ctrlKey && !/^(Key[WASDQRVEZFCX]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code)) return
-        if (e.ctrlKey) e.preventDefault()
-        const code = e.code
-        if (!active() && !['KeyP', 'F2'].includes(code)) return
-        // Do not let the same Escape press cancel the dialog that the game just opened.
+        if (!active() && e.ctrlKey) return
+        if (e.altKey || (e.ctrlKey && !this.keys.has('ControlLeft') && e.code !== 'ControlLeft')) return
+        if (!active() && code !== 'KeyP' && code !== 'F2') return
         if (
-          (code === 'Tab' && !!document.getElementById('master-panel')) ||
+          e.ctrlKey ||
           code === 'Space' ||
           code === 'F2' ||
-          code === 'Escape'
+          code === 'Escape' ||
+          code.startsWith('Arrow') ||
+          (code === 'Tab' && document.getElementById('master-panel'))
         )
           e.preventDefault()
-        unlock()
-        this.keys.add(code)
-        if (code === 'Space') this.jump = true
-        else action(code)
+        down(code)
       },
       options,
     )
-    window.addEventListener(
-      'keyup',
-      (e) => {
-        if (this.keys.delete(e.code) && active() && ['KeyE', 'KeyZ', 'KeyC'].includes(e.code))
-          action('End' + e.code)
-      },
-      options,
-    )
+    window.addEventListener('keyup', (e) => release(logical(e.code)), options)
     canvas.addEventListener(
       'wheel',
       (e) => {
@@ -67,13 +90,13 @@ export class InputManager {
       'mousedown',
       (e) => {
         if (
-          combat &&
+          (combat || binds[logical('Mouse' + e.button)]) &&
           active() &&
-          (document.pointerLockElement === canvas || this.lockUnavailable || e.button === 2)
+          (document.pointerLockElement === canvas || this.lockUnavailable || e.button !== 0)
         ) {
           unlock()
-          if (e.button === 0) action('Attack')
-          if (e.button === 2) action('Pull')
+          e.preventDefault()
+          down(logical('Mouse' + e.button))
           return
         }
         if (e.button !== 0 || !active()) return
@@ -87,8 +110,7 @@ export class InputManager {
       'mouseup',
       (e) => {
         this.drag = false
-        if (combat && active() && (e.button === 0 || e.button === 2))
-          action(e.button === 0 ? 'Release' : 'Drop')
+        release(logical('Mouse' + e.button))
       },
       options,
     )
@@ -114,6 +136,7 @@ export class InputManager {
       () => {
         this.clear()
         action('Cancel')
+        if (active()) action('Blur')
       },
       options,
     )

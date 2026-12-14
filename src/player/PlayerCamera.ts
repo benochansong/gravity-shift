@@ -1,3 +1,4 @@
+import { settings } from '../input/Bindings'
 import * as T from 'three'
 import type { CollisionSystem } from '../physics/CollisionSystem'
 import { config } from '../config/GameConfig'
@@ -49,24 +50,35 @@ export class PlayerCamera {
     this.pulse = 0.32
   }
 
-  look(dx: number, dy: number) {
+  look(dx: number, dy: number, user = false) {
+    if (user) {
+      dx *= settings.horizontal / 100
+      dy *= (settings.vertical / 100) * (settings.invert ? -1 : 1)
+    }
     this.heading.multiply(this.rotation.setFromAxisAngle(Y, -dx * this.sensitivity)).normalize()
     this.pitch = T.MathUtils.clamp(this.pitch - dy * this.sensitivity, -1.48, 1.48)
   }
 
   update(player: T.Object3D, collisions: CollisionSystem, dt: number) {
     const { camera, frame } = this
-    const blend = this.smooth ? 1 - Math.exp(-this.rotationSpeed * dt * this.alignment) : 1
-    const fov = this.fov + [0, -3, 9][this.mode] + (this.dashFov ? this.boost : 0)
+    const blend =
+      this.smooth || settings.comfort
+        ? 1 -
+          Math.exp(
+            (-this.rotationSpeed * dt * this.alignment * (settings.comfort ? 65 : 100)) / settings.transition,
+          )
+        : 1
+    const fov = this.fov + [0, -3, 9][this.mode] + (this.dashFov && !settings.comfort ? this.boost : 0)
     camera.fov = T.MathUtils.damp(camera.fov, fov, 10, dt)
     camera.updateProjectionMatrix()
-    frame.slerp(this.heading, blend)
+    frame.slerp(this.heading, blend).normalize()
     camera.quaternion.copy(frame).multiply(this.rotation.setFromAxisAngle(X, this.pitch))
     camera.up.copy(Y).applyQuaternion(frame)
     this.pulse = Math.max(0, this.pulse - dt)
-    const kick = this.shake
-      ? (this.intensity * config.camera.shake * Math.sin(this.pulse * 70) * this.pulse) / 0.32
-      : 0
+    const kick =
+      this.shake && !settings.comfort
+        ? (this.intensity * config.camera.shake * Math.sin(this.pulse * 70) * this.pulse) / 0.32
+        : 0
     this.pivot.copy(player.position)
     this.offset.set(0.83 + kick, 0.68, 0).applyQuaternion(frame)
     const shoulder = this.offset.length()

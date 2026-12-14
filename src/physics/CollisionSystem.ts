@@ -91,7 +91,23 @@ export class CollisionSystem {
     if (distance < 0.01) return
     direction.normalize()
     let nearest = distance
+    const p = body.position
+    const x0 = Math.min(origin.x, p.x),
+      x1 = Math.max(origin.x, p.x),
+      y0 = Math.min(origin.y, p.y),
+      y1 = Math.max(origin.y, p.y),
+      z0 = Math.min(origin.z, p.z),
+      z1 = Math.max(origin.z, p.z)
     for (const box of this.solids) {
+      if (
+        box.min.x > x1 ||
+        box.max.x < x0 ||
+        box.min.y > y1 ||
+        box.max.y < y0 ||
+        box.min.z > z1 ||
+        box.max.z < z0
+      )
+        continue
       if (box.containsPoint(origin) || !this.ray.intersectBox(box, this.point)) continue
       nearest = Math.min(nearest, this.point.distanceTo(origin))
     }

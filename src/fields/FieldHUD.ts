@@ -1,3 +1,4 @@
+import { keyName } from '../input/Bindings'
 import type { Game } from '../core/Game'
 import type { GravityFieldManager } from './GravityFieldManager'
 import { get } from '../ui/HUD'
@@ -94,10 +95,11 @@ export class FieldHUD {
           `<span class="${field.kind}">${field.hostile ? '⚠ 적 중력장' : names[field.kind]} ${Math.max(0, field.remaining).toFixed(1)}s</span>`,
       )
       .join('')
-    this.panel.innerHTML = `<div class="source ${f?.kind ?? ''}">${status}　${axis?.name ?? (magnitude ? '중심' : '')} ${magnitude.toFixed(1)} m/s²</div>
-    <div class="field-row zero"><kbd>Z</kbd> 무중력 <b>${t(m.cooldown.zero)}</b></div>
-    <div class="field-row local"><kbd>E</kbd> ${directions[m.selected].name} ${directions[m.selected].axis} <b>${m.charges}/${fieldConfig.local.limit} ${m.cooldown.local ? t(m.cooldown.local) : ''}</b></div>
-    <div class="field-row crush"><kbd>E hold</kbd> 압축 <b>${t(m.cooldown.crush)}</b></div>
+    if (!g.battle)
+      this.panel.innerHTML = `<div class="source ${f?.kind ?? ''}">${status}　${axis?.name ?? (magnitude ? '중심' : '')} ${magnitude.toFixed(1)} m/s²</div>
+    <div class="field-row zero"><kbd>${keyName('KeyZ')}</kbd> 무중력 <b>${t(m.cooldown.zero)}</b></div>
+    <div class="field-row local"><kbd>${keyName('KeyE')}</kbd> ${directions[m.selected].name} ${directions[m.selected].axis} <b>${m.charges}/${fieldConfig.local.limit} ${m.cooldown.local ? t(m.cooldown.local) : ''}</b></div>
+    <div class="field-row crush"><kbd>${keyName('Crush')} hold</kbd> 압축 <b>${t(m.cooldown.crush)}</b></div>
     <div class="field-hint">Alt / ${g.input.modifier.at(-1)} + 1–6　·　활성 ${m.fields.length}</div>
     <div class="durations">${active}</div>`
     const lab = g.fieldLab,

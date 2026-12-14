@@ -288,7 +288,12 @@ export class HazardManager {
     const cycle = time % period
     if (!this.s.late && (z.timer || z.hazard === 'pulse')) {
       if (cycle > period - 3) {
-        this.warning = '중력 전환 ' + Math.ceil(period - cycle) + '초 · 1–6 수동 우선'
+        this.warning =
+          '⚠ ' +
+          (this.turn % 2 ? '바닥 ↓' : '천장 ↑') +
+          ' 전환 ' +
+          Math.ceil(period - cycle) +
+          '초 · 1–6 수동 우선'
         if (this.alarm !== this.turn) {
           this.alarm = this.turn
           g.sound.tone(380, 800, 0.09, 0.6)

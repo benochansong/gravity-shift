@@ -1,3 +1,4 @@
+import { binds } from '../input/Bindings'
 import * as T from 'three'
 import * as C from 'cannon-es'
 import type { Game } from '../core/Game'
@@ -73,6 +74,7 @@ export class AbilityManager {
       )
         return
       this.g.battle?.pull(o.body)
+      this.g.campaign?.performed.add('pull')
       this.held = o
       o.body.wakeUp()
       this.impact.sources.delete(o.body)
@@ -91,10 +93,12 @@ export class AbilityManager {
         this.chargeTime = 0
       }
     }
-    if (code === 'Release' && this.charging) {
+    if ((code === 'Release' || code === 'ReleaseWave') && this.charging) {
       this.charging = false
       this.burst(
-        this.chargeTime >= cfg.wave.threshold && (!this.g.campaign || this.g.campaign.has('wave'))
+        (!binds.Wave || this.g.input.keys.has('Wave') || code === 'ReleaseWave') &&
+          this.chargeTime >= cfg.wave.threshold &&
+          (!this.g.campaign || this.g.campaign.has('wave'))
           ? 'wave'
           : 'push',
       )
@@ -143,6 +147,7 @@ export class AbilityManager {
       )
     this.affected = hits.length
     this.cooldown[type] = cfg[type].cooldown
+    this.g.campaign?.performed.add(type)
     this.onCast?.(type, power)
   }
   private launch(o: PhysicsObject) {
@@ -171,6 +176,7 @@ export class AbilityManager {
     this.drop()
     this.g.campaign?.session.add('throws')
     this.cooldown.throw = cfg.throw.cooldown
+    this.g.campaign?.performed.add('throw')
     this.onCast?.('throw', 1, o)
   }
   step(dt: number) {

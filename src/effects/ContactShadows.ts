@@ -42,6 +42,15 @@ export class ContactShadows extends T.InstancedMesh {
       this.ray.origin.copy(p)
       let d = Infinity
       for (const b of this.physics.collisions.solids) {
+        if (
+          p.x < b.min.x - 2.25 ||
+          p.x > b.max.x + 2.25 ||
+          p.y < b.min.y - 2.25 ||
+          p.y > b.max.y + 2.25 ||
+          p.z < b.min.z - 2.25 ||
+          p.z > b.max.z + 2.25
+        )
+          continue
         if (this.ray.intersectBox(b, this.point)) d = Math.min(d, this.point.distanceTo(p))
       }
       if (d > 2.25) continue

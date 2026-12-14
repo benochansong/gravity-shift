@@ -1,3 +1,4 @@
+import { settings } from '../input/Bindings'
 import { AssetManager } from './AssetManager'
 import * as T from 'three'
 import { ShiftSound } from '../audio/ShiftSound'
@@ -62,10 +63,12 @@ export function front(root: HTMLElement) {
   const resize = () => {
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    renderer.setPixelRatio(Math.min(devicePixelRatio, prefs.dpr / 100, 1.4))
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, prefs.dpr / 100, 1.4, Math.sqrt(3690000 / (innerWidth * innerHeight))),
+    )
     renderer.setSize(innerWidth, innerHeight)
-    sky.position.set(2.25 * camera.aspect, 2.35, 0)
-    sky.scale.setScalar(0.84)
+    sky.position.set(1.65 * camera.aspect, 0.3, 0)
+    sky.scale.setScalar(1.21)
   }
   resize()
   window.addEventListener('resize', resize)
@@ -76,7 +79,7 @@ export function front(root: HTMLElement) {
     id = requestAnimationFrame(frame)
     if (now - last < (prefs.quality ? 32 : 65)) return
     audio.update()
-    const t = motion.matches ? 0 : now * 0.001
+    const t = motion.matches || settings.comfort ? 0 : now * 0.001
     last = now
     rotateCore(core, t)
     rocks.rotation.z = 0.34 + t * 0.023

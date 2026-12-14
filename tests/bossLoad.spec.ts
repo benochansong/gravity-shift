@@ -68,6 +68,7 @@ test('boss render samples at 1440x900', async ({ page }) => {
 test('boss lab controls, reload isolation, debug and attack cleanup', async ({ page }) => {
   await page.routeWebSocket(/.*/, () => {})
   await page.goto('/')
+  await page.locator('[data-tab="3"]').click()
   await page.locator('[data-cmd="3"]').click()
   await page.locator('a[href*="map=boss"]').first().click()
   await page.waitForFunction(() => window.game?.boss?.live)

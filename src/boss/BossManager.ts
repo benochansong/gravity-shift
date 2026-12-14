@@ -200,7 +200,7 @@ export class BossManager implements BossPort {
   }
   expose(seconds: number, final = false) {
     this.attacks.stop()
-    const d = Math.max(2, seconds * this.rules.expose)
+    const d = Math.max(2, seconds * this.rules.expose) + (final ? 0.75 : this.spec.stage === 3 ? 0.5 : 0.25)
     this.exposeUntil = this.time + d
     if (final) this.overload = this.exposeUntil
     this.hud.say(final ? 'CORE OVERLOAD · X 또는 집중 공격' : 'WEAKPOINT EXPOSED', d)

@@ -320,6 +320,8 @@ export class Arena {
     for (const k of ['seconds', 'kills', 'taken', 'score', 'blocks', 'dodges'] as const) r[k] += t[k]
     r.combo = Math.max(r.combo, t.combo)
     r.style = Math.max(r.style, t.style)
+    r.impact = Math.max(r.impact, t.impact)
+    r.environment += t.environment
     r.ultimate += g.advanced!.gauge.uses
     r.gp += p.earned - this.earned
     r.xp += sum(p.ledger.filter((l) => l.id > this.initial).map((l) => l.xp))
@@ -444,7 +446,7 @@ export class Arena {
       score: Math.max(old?.score || 0, score),
       grade: Math.max(old?.grade || 0, this.grade),
       wave: Math.max(old?.wave || 0, this.cleared),
-      impact: Math.max(old?.impact || 0, g.battle!.stats.impact),
+      impact: Math.max(old?.impact || 0, r.impact, g.battle!.stats.impact),
       combo: Math.max(old?.combo || 0, r.combo, g.battle!.combo.max),
       splits: faster || r.kind === 'endless' ? [...r.splits] : old.splits,
     }
@@ -525,9 +527,13 @@ export class Arena {
       r.dodges +
       '　궁극기 ' +
       r.ultimate +
+      '　최대 충돌 ' +
+      r.impact +
+      '　환경 ' +
+      r.environment +
       '</p>' +
       (ok ? '<strong>+' + r.gp + ' GP　+' + r.xp + ' XP</strong>' + c.session.report() : '') +
-      '<button>재도전</button><a href="/">메인 메뉴</a>'
+      '<button>재도전</button><a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
     c.panel.querySelector('button')!.onclick = () => this.retry()
   }
   draw() {

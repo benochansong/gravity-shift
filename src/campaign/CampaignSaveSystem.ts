@@ -6,6 +6,8 @@ import type { Power } from './StageConfig'
 import { balance, rank } from '../mastery/CombatBalanceConfig'
 
 export const empty = () => ({
+  impact: 0,
+  ultimate: 0,
   score: 0,
   seconds: 0,
   kills: 0,
@@ -99,6 +101,16 @@ export function decode(raw: string): CampaignProgress {
     d.bossRecords = {}
     d.eligibility = { ...fresh().eligibility }
     d.version = 3
+  }
+  if (d.run) {
+    d.run.impact ??= 0
+    d.run.environment ??= 0
+  }
+  for (const stats of [d.totals, c.stats, d.ng?.cp?.stats]) {
+    if (stats) {
+      stats.impact ??= 0
+      stats.ultimate ??= 0
+    }
   }
   if (d.version === 3) {
     d.growth = profile(d.gp)
@@ -200,7 +212,14 @@ export function decode(raw: string): CampaignProgress {
 }
 export function save(d: CampaignProgress) {
   try {
-    localStorage.setItem(key, JSON.stringify(d))
+    const prior = localStorage.getItem(key)
+    const next = JSON.stringify(d)
+    if (prior === next) return true
+    if (prior) {
+      decode(prior)
+      localStorage.setItem(key + '.previous', prior)
+    }
+    localStorage.setItem(key, next)
     return true
   } catch {
     return false
@@ -245,6 +264,8 @@ export function result(d: CampaignProgress, t: Stats) {
   }
   const a = d.totals
   for (const k of ['kills', 'seconds', 'blocks', 'dodges', 'environment', 'taken'] as const) a[k] += t[k]
+  a.impact = Math.max(a.impact, t.impact ?? 0)
+  a.ultimate += t.ultimate ?? 0
   a.score += score
   a.combo = Math.max(a.combo, t.combo)
   a.style = Math.max(a.style, t.style)

@@ -220,7 +220,7 @@ export class ShiftSound {
   }
   impact(name: string, p: Vector3, scale: number) {
     if (!this.context || this.lastImpact > this.context.currentTime) return
-    this.lastImpact = this.context.currentTime + 0.045
+    this.lastImpact = this.context.currentTime + 0.065
     this.cue(sounds[name] ? name : 'steel', p, scale)
     this.hiss(name === 'glass' ? 5800 : 340, 0.19, 0.13 * scale * this.position(p), 'fx', this.pan)
   }
@@ -324,6 +324,6 @@ export class ShiftSound {
   }
   dispose() {
     this.silence()
-    void this.context?.close()
+    void this.context?.close().catch(() => {})
   }
 }

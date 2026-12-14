@@ -1,3 +1,4 @@
+import { settings } from '../input/Bindings'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import type { Game } from '../core/Game'
@@ -164,8 +165,10 @@ export class Pipeline {
     }
     const { gl, scene } = this.g.renderer,
       q = this.quality
-    const scale =
-      Math.min(devicePixelRatio, prefs.dpr / 100) * [0.72, 0.9, 1][q] * Math.max(0.6, prefs.scale / 100)
+    const scale = Math.min(
+      Math.sqrt(4147200 / (innerWidth * innerHeight)),
+      Math.min(devicePixelRatio, prefs.dpr / 100) * [0.72, 0.9, 1][q] * Math.max(0.6, prefs.scale / 100),
+    )
     if (Math.abs(scale - gl.getPixelRatio()) > 0.002) gl.setPixelRatio(scale)
     const shadow = Math.min(q, prefs.shadow)
     if (this.shadow !== shadow) {
@@ -218,7 +221,7 @@ export class Pipeline {
         target.setSize(w, h)
         const u = this.mat.uniforms,
           v = g.advanced?.volume
-        const safe = !!g.combat?.fx.reduced
+        const safe = settings.comfort || !!g.combat?.fx.reduced
         const boss = g.boss?.spec.stage === 9 ? g.boss.model.pos : null
         const center = v?.focus ?? boss
         const pos = this.eye

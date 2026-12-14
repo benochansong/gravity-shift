@@ -67,6 +67,8 @@ export function start(kind: Mode, index: number) {
     blocks: 0,
     dodges: 0,
     ultimate: 0,
+    impact: 0,
+    environment: 0,
     gp: 0,
     xp: 0,
   }
@@ -104,6 +106,8 @@ export function validRun(r: Trial) {
       r.blocks,
       r.dodges,
       r.ultimate,
+      r.impact,
+      r.environment,
       r.gp,
       r.xp,
     ].every((x) => Number.isFinite(x) && x >= 0) &&

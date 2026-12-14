@@ -1,3 +1,4 @@
+import { settings } from '../input/Bindings'
 import * as T from 'three'
 import type { Game } from '../core/Game'
 import { EnvironmentArt } from './Environment'
@@ -45,7 +46,7 @@ class Sparks {
     g.renderer.scene.add(this.points)
   }
   emit(p: T.Vector3, color: number, count: number, force = 1) {
-    if (!prefs.effects || this.g.combat?.fx.reduced) return
+    if (!prefs.effects || settings.comfort || this.g.combat?.fx.reduced) return
     const n = Math.floor(
       count * [0.2, 0.55, 1][Math.min(prefs.particles, this.g.presentation.pipeline.quality)],
     )
@@ -136,7 +137,7 @@ export class Presentation {
     if (!prefs.effects) return
     if (['shift', 'wave', 'burst', 'collapse', 'block', 'dodge'].includes(name))
       this.pipeline.pulse = name === 'shift' || name === 'collapse' ? 1 : 0.6
-    if (!g.combat?.fx.reduced) {
+    if (!settings.comfort && !g.combat?.fx.reduced) {
       const ring = this.pulses[this.slot++ % 8]
       ring.mesh.position.copy(center)
       ring.mesh.material.color.setHex(color)
@@ -182,7 +183,8 @@ export class Presentation {
       this.halo.material.color.setHex(g.player.suit.color)
       this.halo.material.opacity = 0.09 + (s?.charge ?? 0) * 0.17
     }
-    this.glow.visible = prefs.effects && prefs.flash && !g.combat?.fx.reduced && pipe.quality > 0
+    this.glow.visible =
+      prefs.effects && !settings.comfort && prefs.flash && !g.combat?.fx.reduced && pipe.quality > 0
     this.glow.intensity *= Math.exp(-time * 7)
     for (const ring of this.pulses) {
       ring.mesh.visible = prefs.effects && ring.life > 0

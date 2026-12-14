@@ -1,3 +1,6 @@
+import { FlightHUD } from '../ui/FlightHUD'
+import { settings, persist } from '../input/Bindings'
+import { applyOptions, setup } from '../ui/Preferences'
 import { visualLab } from '../presentation/VisualLab'
 import { Presentation } from '../presentation/Presentation'
 import { restoreQuality } from '../presentation/Settings'
@@ -89,6 +92,7 @@ export class Game {
   readonly controller = new PlayerController(this.upgrades)
   readonly wave = new ShiftWave()
   readonly motion = new Motion(this.player.suit)
+  readonly flight: FlightHUD
   readonly movementHUD: MovementHUD
   private pos = new Vector3()
   private wind = 0
@@ -129,13 +133,14 @@ export class Game {
       (code) => this.handle(code),
       (x, y) => {
         if (!this.campaign?.frozen) {
-          this.view.look(x, y)
+          this.view.look(x, y, true)
           if (this.campaign && (x || y)) this.campaign.looked = true
         }
       },
       () => !this.paused,
       () => this.sound.unlock(),
       !!this.combat,
+      () => ({ held: !!this.combat?.abilities.held, shield: !!this.advanced?.shield.active }),
     )
     if (!this.lab) this.fields = new GravityFieldManager(this, this.listeners.signal)
     if (this.apocalypseLab) {
@@ -203,12 +208,24 @@ export class Game {
     }
     if (this.stage) this.campaign = new CampaignManager(this, this.stage, boss ?? this.boss)
     this.presentation = new Presentation(this, this.listeners.signal)
+    setup(this)
+    this.flight = new FlightHUD(this)
     if (this.map === 'visual') visualLab(this, this.listeners.signal)
     this.draw(1, 0)
     this.loop.start()
   }
 
   private handle(code: string) {
+    if (code === 'Blur') {
+      if (!this.enemies?.done && (!this.campaign?.frozen || this.campaign.playing)) this.pause(true)
+      return
+    }
+    if (code === 'KeyO') {
+      settings.hud = (settings.hud + 1) % 4
+      persist()
+      applyOptions()
+      return
+    }
     if (this.map === 'visual' && code === 'KeyR') {
       location.reload()
       return
@@ -230,6 +247,7 @@ export class Game {
     ) {
       this.battle?.energy.pay('dash')
       this.battle?.dash()
+      this.campaign?.performed.add('dash')
       this.fields?.combos?.dashed()
       this.advanced?.combos.dashed()
       this.destruction?.combat.dash()
@@ -260,6 +278,10 @@ export class Game {
       this.hud.dialog.showModal()
     } else {
       this.hud.dialog.close()
+      if (this.campaign?.frozen && !this.campaign.playing) {
+        this.loop.start()
+        return
+      }
       this.sound.unlock()
       this.loop.start()
     }
@@ -420,6 +442,7 @@ export class Game {
     this.battle?.hud.update(dt)
     this.campaign?.draw()
     this.boss?.hud.draw()
+    this.flight.update(dt)
     this.presentation.render(dt)
   }
 

@@ -1,3 +1,4 @@
+import { hints } from '../input/Bindings'
 import * as T from 'three'
 import type { BossManager } from './BossManager'
 import type { Part } from './BossModel'
@@ -87,7 +88,7 @@ export class BossHUD {
    .join('')}<em style="width:${(100 * b.hp) / b.max}%"></em></div>
  <div><b>${b.index + 1} / ${ph.length}　${b.phase.name}</b><span>${Math.floor(t / 60)}∶${String(Math.floor(t % 60)).padStart(2, '0')}</span></div>
  <div><span>${status} · 파괴 ${b.broken}/${b.possible}</span><span>전역 ${directions[gravity.index].axis}　${field?.owner === -2 ? '보스장' : '현재'} ${local} ${(actual.length() / 9.81).toFixed(1)}G</span></div></section>
- ${warning ? `<mark>${winding ? '⚠ ' + from + ' ' + left.toFixed(1) + 's' : '◆'}　${warning}</mark>` : note ? '<output>' + note + '</output>' : ''}
+ ${warning ? `<mark>${winding ? '⚠ ' + from + ' ' + left.toFixed(1) + 's' : '◆'}　${hints(warning)}</mark>` : note ? '<output>' + note + '</output>' : ''}
  ${t < this.ttl ? '<small>' + this.pop + '</small>' : ''}`
   }
   dispose() {

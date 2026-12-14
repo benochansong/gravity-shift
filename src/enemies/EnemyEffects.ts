@@ -105,10 +105,11 @@ export class EnemyEffects {
     g.sound.tone(
       freq,
       event === 'death' || event === 'step' ? 42 : event === 'fire' ? freq * 0.4 : freq * 2,
-      0.06 * g.sound.position(e.pos),
+      (event === 'warn' ? 0.085 : 0.055) * g.sound.position(e.pos),
       event === 'warn' ? 0.36 : 0.2,
       event === 'special' ? 'sawtooth' : 'triangle',
       g.sound.pan,
+      event === 'warn',
     )
   }
   animate(e: EnemyBase, debug: boolean, dt: number) {

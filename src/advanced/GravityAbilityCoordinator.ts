@@ -99,6 +99,7 @@ export class GravityAbilityCoordinator {
       this.collapse.cast(this.hole)
       this.g.battle?.mark('ultimate', 0, this.collapse.source!.id, this.collapse.source)
       this.combos.transfer()
+      if (this.g.battle) this.g.battle.stats.ultimate++
       this.gauge.consume()
       this.ultimateScore = this.ultimateChain = 0
       this.transition(this.collapse)

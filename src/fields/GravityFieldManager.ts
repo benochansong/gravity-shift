@@ -1,3 +1,4 @@
+import { binds } from '../input/Bindings'
 import { radiusFor } from './GravityFieldConfig'
 import { Body, Box, Cylinder } from 'cannon-es'
 import { Vector3 } from 'three'
@@ -214,7 +215,11 @@ export class GravityFieldManager {
       }
     if (this.preview && this.preview !== 'zero') {
       this.chargeTime = Math.min(cfg.crush.charge, this.chargeTime + dt + 1e-12)
-      if (this.chargeTime >= cfg.crush.threshold && (!this.g.campaign || this.g.campaign.has('crush')))
+      if (
+        (!binds.Crush || this.g.input.keys.has('Crush')) &&
+        this.chargeTime >= cfg.crush.threshold &&
+        (!this.g.campaign || this.g.campaign.has('crush'))
+      )
         this.preview = 'crush'
     }
     for (let i = this.fields.length - 1; i >= 0; i--) {
