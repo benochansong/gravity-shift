@@ -1,0 +1,62 @@
+import * as T from 'three'
+import type { CollisionSystem } from '../physics/CollisionSystem'
+import { config } from '../config/GameConfig'
+
+const Y = new T.Vector3(0,1,0), X = new T.Vector3(1,0,0)
+export class PlayerCamera {
+  readonly camera = new T.PerspectiveCamera(60,1,.045,100)
+  readonly heading = new T.Quaternion()
+  private frame = new T.Quaternion()
+  private rotation = new T.Quaternion()
+  private pivot = new T.Vector3()
+  private offset = new T.Vector3()
+  private pitch = -.045
+  private distance = config.camera.distance
+  private pulse = 0
+  smooth = true
+  shake = true
+
+  reset() {
+    this.frame.identity()
+    this.heading.identity()
+    this.pitch = -.045
+    this.distance = config.camera.distance
+    this.pulse = 0
+  }
+
+  turn(oldUp:T.Vector3,up:T.Vector3) {
+    // For antipodes, roll about the heading to keep the forward vector.
+    if (oldUp.dot(up)<-.999) {
+      this.rotation.setFromAxisAngle(new T.Vector3(0,0,-1).applyQuaternion(this.heading),Math.PI)
+    } else this.rotation.setFromUnitVectors(oldUp,up)
+    this.heading.premultiply(this.rotation).normalize()
+    this.pulse = .32
+  }
+
+  look(dx:number,dy:number) {
+    this.heading.multiply(this.rotation.setFromAxisAngle(Y,-dx*config.camera.sensitivity)).normalize()
+    this.pitch = T.MathUtils.clamp(this.pitch - dy*config.camera.sensitivity,-1.42,1.42)
+  }
+
+  update(player:T.Object3D, collisions:CollisionSystem,dt:number) {
+    const {camera,frame} = this
+    const blend = this.smooth ? 1-Math.exp(-config.camera.rotationSpeed*dt) : 1
+    frame.slerp(this.heading,blend)
+    camera.quaternion.copy(frame).multiply(this.rotation.setFromAxisAngle(X,this.pitch))
+    camera.up.copy(Y).applyQuaternion(frame)
+    this.pulse = Math.max(0,this.pulse-dt)
+    const kick = this.shake ? config.camera.shake*Math.sin(this.pulse*70)*this.pulse/.32 : 0
+    this.pivot.copy(player.position)
+    this.offset.set(.83+kick,.68,0).applyQuaternion(frame)
+    const shoulder = this.offset.length()
+    this.offset.normalize()
+    this.pivot.addScaledVector(this.offset,collisions.cameraLimit(this.pivot,this.offset,shoulder))
+    this.offset.set(0,0,1).applyQuaternion(camera.quaternion)
+    const limit = collisions.cameraLimit(this.pivot,this.offset,config.camera.distance)
+    this.distance = Math.min(limit,T.MathUtils.damp(this.distance,limit,10,dt))
+    camera.position.copy(this.pivot).addScaledVector(this.offset,this.distance)
+    player.visible = camera.position.distanceToSquared(player.position)>.93
+    camera.updateMatrixWorld()
+    return collisions.aim(camera)
+  }
+}
