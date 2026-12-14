@@ -16,7 +16,7 @@ test('persistent browser profile resumes after Chrome shutdown, failed writes ar
     d.open = 3
     d.cp = checkpoint(3, 3)
     d.logs = [0, 3]
-    d.gp = 1540
+    d.gp = d.growth.earned = 1540
     d.difficulty = 'HARD'
     await p.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(d)])
     await p.goto('/?map=campaign')

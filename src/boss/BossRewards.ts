@@ -1,3 +1,4 @@
+import { log } from '../progression/Profile'
 import type { CampaignProgress } from '../campaign/CampaignSaveSystem'
 import type { Spec } from './BossConfig'
 export type Run = {
@@ -56,6 +57,6 @@ export function award(d: CampaignProgress, spec: Spec, r: Run, total: number) {
   if (!d.bosses.includes(id)) d.bosses.push(id)
   if (spec.stage === 10) d.coreDefeated = true
   d.eligibility.rush = d.bosses.length >= 5
-  d.gp += gp
+  log(d, (first ? 'BOSS ' : 'REPLAY ') + id, gp)
   return { first, record, gp }
 }

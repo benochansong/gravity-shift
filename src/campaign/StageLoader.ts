@@ -1,3 +1,4 @@
+import type { Trial } from '../progression/Modes'
 import { LateSector } from './LateSector'
 import * as T from 'three'
 import { earth, architecture } from './Architecture'
@@ -62,15 +63,35 @@ export class StageLoader {
     m.body.aabbNeedsUpdate = true
   }
   supports: DestructibleObject[] = []
-  constructor(public data: CampaignProgress) {
+  constructor(
+    public data: CampaignProgress,
+    public trial?: Trial | null,
+    public cycle = 0,
+  ) {
     this.cp = data.cp
     this.stage = stages[this.cp.stage - 1]
-    this.zone = this.stage.zones[this.cp.zone]
+    this.zone = { ...this.stage.zones[this.cp.zone] }
+    if (trial)
+      Object.assign(this.zone, {
+        goals: ['fight'],
+        foes: this.zone.elite ? undefined : 'S',
+        learn: undefined,
+        hazard: undefined,
+        timer: undefined,
+        vacuum: false,
+        storm: false,
+      })
     if (this.cp.stage === 1 && this.cp.zone === 0) this.points.exit = [0, 25.5, -24]
     if (this.zone.goals.includes('tower')) this.points.switch = [-15, 17, -13]
     if (this.zone.vacuum) this.points.exit = [0, 6, -24]
   }
   elite(kind: string) {
+    if (
+      this.cycle ||
+      (this.trial?.kind === 'master' && this.trial.index === 9) ||
+      (this.trial?.kind === 'endless' && this.trial.round >= 21)
+    )
+      return !['Soldier', 'Drone'].includes(kind)
     if (this.stage.id >= 6) return !!this.zone.elite && ['Guardian', 'Nullifier', 'Controller'].includes(kind)
     return this.zone.elite === 'IRON WARDEN'
       ? kind === 'Guardian'

@@ -1,3 +1,4 @@
+import { factor } from '../progression/Session'
 import { Vector3 as V } from 'three'
 import type { Body } from 'cannon-es'
 import type { Game } from '../core/Game'
@@ -109,11 +110,13 @@ export class CombatManager {
     readonly g: Game,
     signal: AbortSignal,
   ) {
+    this.energy.mods = g.upgrades
     this.cells = new Cells(this)
     this.hud = new CombatHUD(this, signal)
   }
   reset() {
     this.energy = new EnergySystem()
+    this.energy.mods = this.g.upgrades
     this.damage = new DamageSystem()
     this.combo = new ComboTracker()
     this.stats = stats()
@@ -142,6 +145,7 @@ export class CombatManager {
   charge(value: number, reason: string, src?: Source) {
     const gauge = this.advanced.gauge
     if (src?.ability === 'collapse' || this.advanced.collapse.running || gauge.full) return
+    value *= this.g.upgrades.gauge
     if (src) {
       const c = this.counter(src.root ?? src.id)
       value = Math.min(value, 12 - c.gauge)
@@ -225,13 +229,20 @@ export class CombatManager {
   defense(block: boolean) {
     const tag = block ? 'block' : 'dodge'
     if (block) {
-      if (this.time - this.armed > 0.3) return
+      if (this.time - this.armed > 0.3 + this.g.upgrades.guard) return
       this.armed = -10
       this.stats.blocks++
       this.mark(tag)
-    } else this.stats.dodges++
+    } else {
+      this.stats.dodges++
+      this.g.campaign?.session.dodge()
+    }
     this.lastCombat = this.time
-    this.energy.add(block ? 6 : 4, tag, this.time)
+    this.energy.add(
+      block ? (this.g.upgrades.r[13] === 3 ? 12 : 6) : 4 + this.g.upgrades.dodge,
+      tag,
+      this.time,
+    )
     this.charge(block ? 3 : 2, tag)
     this.impact.score += this.combo.hit(this.time, this.rules.window, tag, cfg.points[tag])
     this.hud.notify(block ? 'PERFECT BLOCK' : 'PERFECT DODGE', 4)
@@ -270,7 +281,11 @@ export class CombatManager {
     if ((this.recentHit.get(kind) ?? 0) > this.time) return false
     const slots = this.advanced.shield.slots.size
     const shield = area ? 1 - 0.35 * Math.min(1, slots / 6) : 1
-    const scale = (from ? m.level.damage : 1) * shield * (this.armorUntil > this.time ? 0.65 : 1)
+    const scale =
+      (kind === 'environment' ? 1 - this.g.upgrades.resist : 1) *
+      (from ? m.level.damage : 1) *
+      shield *
+      (this.armorUntil > this.time ? 0.65 : 1)
     const ev = calculate(
       {
         id,
@@ -285,7 +300,7 @@ export class CombatManager {
       },
       cfg.player.armor,
       cfg.player.gravity,
-      cfg.player.impact,
+      cfg.player.impact + this.g.upgrades.resist,
       1,
       scale,
       motion ? 32 : 100,
@@ -347,6 +362,7 @@ export class CombatManager {
     const id = e.body.id + '/' + key
     if (e.dead || this.m.done || !this.damage.accept(id, this.time, motion ? 0.4 : 7)) return
     const ability = src?.ability ?? (kind || 'environment')
+    if (this.g.trial?.kind === 'master' && this.g.trial.index === 1 && ability !== 'throw') return
     const type =
       kind ??
       (ability === 'collapse'
@@ -383,8 +399,9 @@ export class CombatManager {
       armor,
       gravity,
       e.spec.impact,
-      weak,
-      this.hitScale,
+      weak > 1 ? weak + this.g.upgrades.critical : weak,
+      this.hitScale * factor(this.g.upgrades, ability, !!motion),
+      ability === 'collapse' ? 455 : 350,
     )
     this.damage.limit(ev, this.time)
     if (!ev.final) return
@@ -621,7 +638,11 @@ export class CombatManager {
     if (a.held && !energy.use(cfg.cost.pull * dt)) a.action('Drop')
     if (advanced.shield.active && !energy.use(cfg.cost.orbit * dt)) advanced.shield.stop()
     this.engaged = this.time - this.lastCombat < 5 || [...m.units.values()].some((e) => e.target)
-    energy.tick(dt, this.engaged, this.rules.regen)
+    energy.tick(
+      dt,
+      this.engaged,
+      this.rules.regen * (this.g.trial?.kind === 'master' && this.g.trial.index === 7 ? 0.25 : 1),
+    )
     this.combo.tick(this.time, dt, this.engaged)
     this.cells.tick()
     const fields = this.g.fields!.fields

@@ -62,7 +62,7 @@ export class AdvancedCombatEffects {
   )
   private orbit = ring(this.group, 0x53ffe6, cfg.shield.radius, 0.045)
   private links = new T.LineLoop(
-    buffer(cfg.shield.targets),
+    buffer(11),
     new T.LineBasicMaterial({ ...additive, color: 0x60ffff, opacity: 0.62 }),
   )
   private trails = new T.LineSegments(
@@ -232,8 +232,8 @@ export class AdvancedCombatEffects {
     this.panel.innerHTML = `<div><kbd>F</kbd> BLACK HOLE <b>${time(h.running ? h.remaining : h.cooldown)}</b></div>
  <small>${h.targets.size}개 · ${h.active ? Math.round(h.mass) : 0}kg　${hint}</small>
  <div><kbd>C</kbd> SHIELD <b>${time(s.active ? s.remaining : s.cooldown)}</b></div>
- <small>${s.slots.size}/${cfg.shield.targets}　차단 ${s.blocks}　${s.hold < 0 ? 'C 길게 발사' : Math.floor(s.charge * 100) + '%'}</small>
- <div><kbd>X</kbd> COLLAPSE <b>${q.value}% ${u.running ? time(u.remaining) : u.cooldown ? time(u.cooldown) : ready ? '준비' : ''}</b></div>
+ <small>${s.slots.size}/${g.upgrades.slots}　차단 ${s.blocks}　${s.hold < 0 ? 'C 길게 발사' : Math.floor(s.charge * 100) + '%'}</small>
+ <div><kbd>X</kbd> COLLAPSE <b>${Math.floor(q.value)}% ${u.running ? time(u.remaining) : u.cooldown ? time(u.cooldown) : ready ? '준비' : ''}</b></div>
  <div class="meter"><i style="width:${q.value}%"></i></div><small>${q.debug ? '연습 · ' : ''}${this.a.ultimateScore} PTS　최대 연쇄 ${this.a.ultimateChain}</small>`
     this.message.textContent = !c.left
       ? ''

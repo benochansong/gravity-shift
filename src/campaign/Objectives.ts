@@ -56,6 +56,8 @@ export class EncounterManager {
   ) {
     if (stage.zone.elite) this.next = 0
     this.waves = stage.zone.foes?.split(' ') || []
+    if (g.cycle && this.waves.length && !stage.zone.elite)
+      this.waves.push(['IR', 'NG', 'ICD', 'GAN', 'GRIC'][stage.data.growth.cycles % 5])
     this.total = this.waves.join('').length
   }
   get clear() {
@@ -91,7 +93,7 @@ export class EncounterManager {
       m.waves.spawn.queue.push(enemyCodes[t as keyof typeof enemyCodes])
     }
     if (this.wave++ > 0) {
-      m.damage.health = Math.min(100, m.damage.health + 22)
+      m.damage.health = Math.min(this.g.upgrades.hp, m.damage.health + 22)
       this.g.battle!.energy.add(28, '구역 보급')
       this.g.battle!.cells.spawn(0, new Vector3(2, 1, -3))
     }

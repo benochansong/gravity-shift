@@ -135,7 +135,7 @@ export class DamageSystem {
     const key = (src.root ?? src.id) + '/' + event.target
     const max =
       src.ability === 'collapse'
-        ? cfg.damage.collapse
+        ? Math.max(cfg.damage.collapse, event.final)
         : src.ability === 'push'
           ? 155
           : src.ability === 'wave'

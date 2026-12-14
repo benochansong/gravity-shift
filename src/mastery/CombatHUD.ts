@@ -1,7 +1,7 @@
 import { Vector3 as V } from 'three'
 import { get } from '../ui/HUD'
 import type { CombatManager } from './CombatManager'
-import { balance as cfg, cost, type Skill } from './CombatBalanceConfig'
+import { balance as cfg, type Skill } from './CombatBalanceConfig'
 import { impactGrade, type DamageEvent } from './DamageSystem'
 import { recipes } from './ComboTracker'
 import './mastery.css'
@@ -176,8 +176,8 @@ export class CombatHUD {
       (q.count ? '　' + Math.max(0, q.until - time).toFixed(1) + 's' : '')
     const value = document.querySelector('#vitals .energy b')!,
       bar = document.querySelector('#vitals .energy .bar') as HTMLElement
-    value.textContent = Math.floor(e.value) + ' / 100'
-    bar.style.clipPath = 'inset(0 ' + (100 - e.value) + '% 0 0)'
+    value.textContent = Math.floor(e.value) + ' / ' + g.upgrades.energy
+    bar.style.clipPath = 'inset(0 ' + (100 - (100 * e.value) / g.upgrades.energy) + '% 0 0)'
     bar.style.color = e.value <= 20 ? '#ff9d49' : ''
     const state = [
       c.status,
@@ -218,7 +218,7 @@ export class CombatHUD {
     else this.meter.textContent = ''
     const rows = Object.keys(labels) as Skill[]
     const amount = (k: Skill) =>
-      cost(k, k === 'wave' ? g.combat!.abilities.charge : k === 'crush' ? g.fields!.power : 0)
+      e.price(k, k === 'wave' ? g.combat!.abilities.charge : k === 'crush' ? g.fields!.power : 0)
     const blocked = rows.filter(
       (k) =>
         (amount(k) > e.value && !['shift', 'pull', 'orbit'].includes(k)) || (k === 'pull' && e.value <= 0),
@@ -245,12 +245,12 @@ export class CombatHUD {
       const costs = rows
         .map((k) => {
           const extra =
-            k === 'wave' || k === 'crush' ? '–' + cost(k, 1) : k === 'orbit' || k === 'pull' ? '/s' : ''
+            k === 'wave' || k === 'crush' ? '–' + e.price(k, 1) : k === 'orbit' || k === 'pull' ? '/s' : ''
           return (
             '<div class="' +
             (blocked.includes(k) ? 'short' : '') +
             '"><b>' +
-            cost(k) +
+            e.price(k) +
             extra +
             '</b>' +
             labels[k] +

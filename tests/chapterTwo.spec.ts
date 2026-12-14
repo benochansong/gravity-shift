@@ -146,7 +146,7 @@ test('v1 chapter completion migrates without losing rewards, settings or unlocks
   await page.waitForFunction(() => window.game?.campaign)
   const d = await page.evaluate(() => window.game.stage!.data)
   expect(d).toMatchObject({
-    version: 3,
+    version: 4,
     gp: 7134,
     difficulty: 'HARD',
     logs: [0, 8],

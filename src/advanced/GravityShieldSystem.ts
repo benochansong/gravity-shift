@@ -29,7 +29,7 @@ export class GravityShieldSystem extends OrbitalObjectManager {
       return false
     }
     this.g.battle?.shield()
-    this.remaining = cfg.lifetime
+    this.remaining = cfg.lifetime + this.g.upgrades.shield
     this.g.advanced!.combos.arm()
     this.g.advanced!.audio.play('shield')
     return true
@@ -58,6 +58,7 @@ export class GravityShieldSystem extends OrbitalObjectManager {
       launch(b, v, src, this.g)
     })
     if (sorted.length) {
+      this.g.campaign?.session.volley(src.id)
       this.g.battle?.mark('volley', 0, src.id, src)
       advanced!.combos.fired(src)
       this.g.destruction?.combat.volley(src, sorted)

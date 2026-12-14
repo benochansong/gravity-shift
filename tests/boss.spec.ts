@@ -47,7 +47,7 @@ test('boss thresholds, warnings, repeat awards and legacy migration', () => {
   try {
     const d = read()!
     expect([d.version, d.gp, d.logs, d.bosses, d.coreDefeated, d.previewClear]).toEqual([
-      3,
+      4,
       1020,
       [1, 4],
       [],

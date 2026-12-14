@@ -341,9 +341,9 @@ export class EnemyEffects {
                 ? ' · ' + (e.kind === 'Reflector' ? '반사' : '방해')
                 : '')
         : ''
-    document.querySelector('#vitals b')!.innerHTML = d.health + ' <span>/ 100</span>'
+    document.querySelector('#vitals b')!.innerHTML = d.health + ' <span>/ ' + g.upgrades.hp + '</span>'
     const bar = document.querySelector('#vitals .bar') as HTMLElement
-    bar.style.clipPath = 'inset(0 ' + (100 - d.health) + '% 0 0)'
+    bar.style.clipPath = 'inset(0 ' + (100 - (100 * d.health) / g.upgrades.hp) + '% 0 0)'
     bar.style.color = d.health < 28 ? '#ff533a' : ''
     get('telemetry').textContent = !debug
       ? ''

@@ -107,7 +107,9 @@ export class AbilityManager {
     const push = type === 'push',
       power = push ? 1 : this.charge
     if (this.g.battle && !this.g.battle.energy.pay(type, power)) return
-    const range = push ? cfg.push.range : T.MathUtils.lerp(cfg.wave.min, cfg.wave.range, power)
+    const range = push
+      ? cfg.push.range * this.g.upgrades.range
+      : T.MathUtils.lerp(cfg.wave.min, cfg.wave.range, power)
     this.g.boss?.burst(push, power, range)
     const hits = this.target.hits(range, cfg[type].targets, push)
     const source = this.impact.source(type)
@@ -167,6 +169,7 @@ export class AbilityManager {
     this.impact.sources.set(o.body, source)
     this.g.fields?.combos?.attack(o.body, source, 1)
     this.drop()
+    this.g.campaign?.session.add('throws')
     this.cooldown.throw = cfg.throw.cooldown
     this.onCast?.('throw', 1, o)
   }

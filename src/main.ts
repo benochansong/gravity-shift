@@ -1,3 +1,4 @@
+import { clear, plusReady } from './progression/Modes'
 import './style.css'
 import { Game } from './core/Game'
 
@@ -7,8 +8,20 @@ import './campaign/campaign.css'
 const map = new URLSearchParams(location.search).get('map')
 if (!map || map === 'menu') menu()
 else {
-  const data = map === 'campaign' ? readCampaign() : undefined
-  if (map === 'campaign' && (!data || data.finished)) menu()
+  const story = ['campaign', 'plus', 'run'].includes(map)
+  const data = story ? readCampaign() : undefined
+  if (
+    story &&
+    (!data ||
+      (map === 'campaign'
+        ? data.finished
+        : map === 'plus'
+          ? !plusReady(data) || !data.ng || data.ng.finished
+          : !clear(data) ||
+            !data.run ||
+            data.run.token !== new URLSearchParams(location.search).get('ticket')))
+  )
+    menu()
   else {
     const game = new Game()
     if (map === 'combat' && new URLSearchParams(location.search).get('zone') === 'F') game.combat?.select(5)

@@ -1,0 +1,132 @@
+#campaign-menu {
+  padding: 6vh 6vw;
+}
+.commands {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 18px;
+  max-width: 1480px;
+}
+.commands .command-list {
+  align-content: start;
+  width: 100%;
+}
+.commands h3 {
+  font: 700 12px Arial;
+  letter-spacing: 0.17em;
+  color: #61edfa;
+  margin: 0 3px 14px;
+  border-bottom: 1px solid #70ddff73;
+  padding: 12px 0;
+}
+#campaign-menu .commands button {
+  font-size: 13px;
+  min-height: 50px;
+  margin: 2px;
+  padding: 13px;
+  letter-spacing: 0.04em;
+  background: #06152ad9;
+}
+#campaign-menu .commands button[data-cmd='0'] {
+  background: #76ffed;
+  color: #061021;
+}
+#campaign-menu .commands button:hover {
+  color: #05182b;
+  background: #8af7fe;
+}
+#campaign-menu .dashboard button {
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  padding: 11px 14px;
+}
+.dashboard {
+  overflow-wrap: anywhere;
+}
+.dashboard nav {
+  border-bottom: 1px solid #75cfef42;
+  padding-bottom: 12px;
+}
+.dashboard progress {
+  accent-color: #51ebf7;
+  height: 8px;
+  max-width: 40%;
+}
+.tree {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 2fr;
+  gap: 20px;
+  margin-top: 12px;
+}
+.tree > div {
+  display: grid;
+  position: relative;
+  gap: 4px;
+  background: linear-gradient(var(--accent), var(--accent)) 28px 0 / 2px 100% no-repeat;
+}
+#campaign-menu .tree button {
+  background: #081628;
+  border-left: 3px solid var(--accent);
+}
+#campaign-menu .tree button:hover {
+  color: var(--accent);
+  background: #18334c;
+}
+.tree h2,
+.tree .trained {
+  color: var(--accent);
+  text-shadow: 0 0 14px var(--accent);
+}
+.dashboard article {
+  background: #10203a9c;
+  padding: 16px;
+  border: 1px solid #a5ccff36;
+}
+#unlock,
+#growth-strip {
+  position: fixed;
+  pointer-events: none;
+  font: 700 12px Arial;
+  color: #a2ffee;
+  letter-spacing: 0.06em;
+  z-index: 35;
+  text-align: center;
+  background: #021024e0;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+}
+#growth-strip {
+  bottom: 6px;
+  border-top: 1px solid #5ee5fe77;
+}
+#growth-strip.boost {
+  color: white;
+  box-shadow: 0 0 24px #41ecff;
+}
+#unlock {
+  top: 19%;
+  opacity: 0;
+  font-size: 17px;
+}
+#outcome:not(:empty) {
+  max-height: 88vh;
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .tree {
+    display: block;
+  }
+  .tree article {
+    margin-top: 12px;
+  }
+  #campaign-menu {
+    padding: 4vw;
+  }
+  .sub-menu {
+    padding: 12px;
+  }
+  #growth-strip {
+    font-size: 9px;
+  }
+}

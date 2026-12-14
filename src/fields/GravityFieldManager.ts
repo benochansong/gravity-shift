@@ -1,3 +1,4 @@
+import { radiusFor } from './GravityFieldConfig'
 import { Body, Box, Cylinder } from 'cannon-es'
 import { Vector3 } from 'three'
 import type { Game } from '../core/Game'
@@ -168,6 +169,9 @@ export class GravityFieldManager {
       dir,
       this.g.player.body.id,
       Math.max(0, Math.min(1, power)),
+      false,
+      kind === 'local' ? radiusFor(kind, power) * this.g.upgrades.radius : undefined,
+      kind === 'zero' ? spec.lifetime + this.g.upgrades.zero : undefined,
     )
     this.fields.push(f)
     if (kind === 'local') {

@@ -197,7 +197,13 @@ export class GravityFieldEffects {
       if (kind === 'local') this.dir.fromArray(directions[m.selected].vector)
       if (kind === 'crush' && m.targeting.surface) this.dir.copy(m.targeting.normal).negate()
       const valid = m.available(kind) && m.targeting.valid
-      this.preview.set(m.targeting.point, radiusFor(kind, m.power), this.dir, kind, valid)
+      this.preview.set(
+        m.targeting.point,
+        radiusFor(kind, m.power) * (kind === 'local' ? this.g.upgrades.radius : 1),
+        this.dir,
+        kind,
+        valid,
+      )
       this.preview.animate(kind, m.chargeTime, 0.6 * factor, true)
     }
     this.audioTime -= dt

@@ -1,3 +1,5 @@
+import { dashboard, extra } from '../progression/Dashboard'
+import { derive } from '../progression/Profile'
 import { fresh, read, save, key, selectStage, type CampaignProgress } from './CampaignSaveSystem'
 import { stages, levels, stageName } from './StageRegistry'
 import { logTypes } from './StageConfig'
@@ -24,16 +26,24 @@ export function menu() {
     }
     return
   }
+  let stamp = JSON.stringify(d)
   let level = d?.difficulty || 'NORMAL'
   const store = (p: CampaignProgress) => {
+    if (JSON.stringify(read()) !== stamp) {
+      alert('저장본이 다른 창에서 변경되었습니다. 새로고침하세요.')
+      return false
+    }
     if (!save(p)) {
       alert('저장에 실패했습니다. 브라우저 저장 권한과 여유 공간을 확인하세요.')
       return false
     }
+    stamp = JSON.stringify(p)
+    d = p
     return true
   }
   const launch = (p: CampaignProgress) => {
     p.difficulty = level
+    p.run = null
     if (store(p)) location.assign('?map=campaign')
   }
   const commands = [
@@ -45,6 +55,7 @@ export function menu() {
     'STORY ARCHIVE',
     'SETTINGS',
     'CREDITS',
+    ...extra,
   ]
   const open = (i = -1) => {
     const links =
@@ -144,38 +155,63 @@ export function menu() {
       level +
       '　 /　' +
       (d?.gp ?? 0) +
-      ' GP</p></div>' +
+      ' GP　 /　 LV ' +
+      (d?.growth.level ?? 1) +
+      '</p></div>' +
       (i < 0
-        ? '<div class="command-list">' +
-          commands
+        ? '<div class="commands">' +
+          [
+            [0, 1, 2, 8],
+            [9, 10, 11, 4],
+            [12, 13, 14, 15, 16],
+            [3, 17, 18, 5, 6, 7],
+          ]
             .map(
-              (n, k) =>
-                '<button data-cmd="' +
-                k +
-                '" ' +
-                (k === 1 && (!d || d.finished) ? 'disabled' : '') +
-                '><small>0' +
-                (k + 1) +
-                '</small>' +
-                n +
-                (k === 1 && d && !d.finished
-                  ? '　<small>' + stageName(d.cp.stage) + ' / ' + 'ABCDEFG'[d.cp.zone] + '</small>'
-                  : '') +
-                '</button>',
+              (group, j) =>
+                '<section class="command-list"><h3>' +
+                ['STORY CAMPAIGN', 'BATTLE MODES', 'PROGRESSION', 'EXTRAS'][j] +
+                '</h3>' +
+                group
+                  .map(
+                    (k) =>
+                      '<button data-cmd="' +
+                      k +
+                      '" ' +
+                      (k === 1 && (!d || d.finished) ? 'disabled' : '') +
+                      '>' +
+                      commands[k] +
+                      (k === 1 && d && !d.finished
+                        ? '<small> ' + stageName(d.cp.stage) + ' / ' + 'ABCDEFG'[d.cp.zone] + '</small>'
+                        : k >= 8 && k <= 11 && !d?.campaignClear
+                          ? '<small> ◇</small>'
+                          : '') +
+                      '</button>',
+                  )
+                  .join('') +
+                '</section>',
             )
             .join('') +
           '</div>'
         : '<div class="sub-menu"><button id="back">← MENU</button><h2>' +
           commands[i] +
           '</h2>' +
-          pages[i] +
+          (pages[i] || '') +
           '</div>')
+    if (i >= 8 || i === 6) dashboard(root, d ?? fresh(), i, store, open)
     root.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach(
-      (b, k) =>
+      (b) =>
         (b.onclick = () => {
+          const k = Number(b.dataset.cmd)
           if (k === 0) {
-            if (!d || confirm('기존 캠페인의 체크포인트, 기록, 본편 GP를 초기화할까요?'))
-              launch({ ...fresh(), settings: d?.settings ?? {} })
+            if (!d || confirm('성장과 기록을 유지하고 본편 체크포인트를 교체할까요?')) {
+              const a = structuredClone(d ?? fresh())
+              selectStage(a, 1)
+              a.seen = []
+              const mods = derive(a.growth)
+              a.cp.hp = mods.hp
+              a.cp.energy = mods.energy
+              launch(a)
+            }
           } else if (k === 1 && d) launch(d)
           else open(k)
         }),
@@ -192,8 +228,12 @@ export function menu() {
               Number(b.dataset.stage),
               (root.querySelector('#replay') as HTMLInputElement).checked,
             )
-          )
+          ) {
+            const a = derive(p.growth)
+            p.cp.hp = a.hp
+            p.cp.energy = a.energy
             launch(p)
+          }
         }),
     )
     const back = root.querySelector<HTMLButtonElement>('#back')

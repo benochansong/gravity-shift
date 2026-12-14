@@ -70,6 +70,25 @@ export class Suit extends T.Group {
     glow(t, 0x00eaff, 0, 0.74, 0.21, 0.4, 0.43)
   }
 
+  skin(index: number) {
+    if (!index) return
+    const core = [0x00eaff, 0xff293c, 0xe687ff, 0x95edff, 0x915dff, 0xfaffff][index]
+    const plate = [0x27374a, 0x6b1828, 0x422760, 0x86a5ba, 0x201337, 0xf6ab36][index]
+    this.traverse((o) => {
+      if (!(o instanceof T.Mesh || o instanceof T.Sprite) || Array.isArray(o.material)) return
+      const m = o.material
+      if (m === cyan || m === ice || o instanceof T.Sprite || m === shell || m === steel) {
+        o.material = m.clone()
+        o.material.color.setHex(m === shell || m === steel ? plate : core)
+        if (o.material.emissive && m === cyan) o.material.emissive.setHex(core)
+      }
+    })
+    const ring = new T.Mesh(new T.TorusGeometry(0.23, 0.017, 6, 28), new T.MeshBasicMaterial({ color: core }))
+    ring.position.set(0, 0.36, 0.4)
+    this.torso.add(ring)
+    if (index === 3)
+      for (const side of [-1, 1]) box(this.torso, metal(plate), side * 0.37, 0.48, 0, 0.25, 0.22, 0.38, 0.06)
+  }
   action = ''
   poseTime = 0
   strike = 0

@@ -1,3 +1,5 @@
+import { classic, project } from '../progression/Modes'
+import { derive } from '../progression/Profile'
 import { BossManager } from '../boss/BossManager'
 import { labProgress } from '../boss/BossLab'
 import type { BossPort } from '../campaign/BossEncounter'
@@ -39,8 +41,12 @@ export class Game {
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
   readonly boss?: BossManager
-  readonly progress = this.map === 'boss' ? labProgress() : this.map === 'campaign' ? read() : null
-  readonly stage = this.progress ? new StageLoader(this.progress) : undefined
+  readonly disk = ['campaign', 'plus', 'run'].includes(this.map || '') ? read() : null
+  readonly trial = this.map === 'run' ? this.disk?.run : null
+  readonly cycle = this.map === 'plus' ? Math.min(5, 1 + this.disk!.growth.cycles) : 0
+  readonly progress = this.map === 'boss' ? labProgress() : this.disk ? project(this.disk, this.map) : null
+  readonly upgrades = derive(this.progress?.growth, this.trial?.buffs, classic(this.trial))
+  readonly stage = this.progress ? new StageLoader(this.progress, this.trial, this.cycle) : undefined
   readonly campaign?: CampaignManager
   readonly city =
     this.stage || this.map === 'city' || this.map === 'warzone' || this.map === 'mastery'
@@ -68,7 +74,7 @@ export class Game {
   readonly player = new Player(this.physics)
   readonly shadows = new ContactShadows(this.physics, this.player)
   readonly view = new PlayerCamera()
-  readonly controller = new PlayerController()
+  readonly controller = new PlayerController(this.upgrades)
   readonly wave = new ShiftWave()
   readonly motion = new Motion(this.player.suit)
   readonly movementHUD: MovementHUD

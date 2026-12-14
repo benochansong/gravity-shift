@@ -1,3 +1,4 @@
+import { scale } from '../progression/Session'
 import { balance as cfg } from '../mastery/CombatBalanceConfig'
 import { Vector3 as V } from 'three'
 import type { Body } from 'cannon-es'
@@ -54,6 +55,7 @@ export class EnemyManager {
     signal: AbortSignal,
   ) {
     if (g.progress) this.level = difficulty.find((d) => d.name === g.progress!.difficulty) ?? difficulty[1]
+    this.level = { ...this.level, ...scale(g, this.level) }
     this.waves = new EnemyWaveManager(this)
     this.graph = new GravityNavigationGraph(g)
     this.fx = new EnemyEffects(this, signal)

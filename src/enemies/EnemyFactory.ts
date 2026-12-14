@@ -124,8 +124,8 @@ export class EnemyFactory {
         kind,
         o,
         ++this.serial,
-        m.level.hp * (g.stage?.elite(kind) ? 1.45 : 1),
-        !!g.stage?.late,
+        Math.min(3, m.level.hp * (g.stage?.elite(kind) ? 1.45 : 1)),
+        !!g.stage?.late || !!g.cycle || !!g.stage?.elite(kind),
       ),
       b = e.body
     b.fixedRotation = true

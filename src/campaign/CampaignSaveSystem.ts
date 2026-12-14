@@ -1,3 +1,5 @@
+import { profile, valid, log, check, derive } from '../progression/Profile'
+import { validRun, type Trial } from '../progression/Modes'
 import type { Book } from '../boss/BossRewards'
 import { levels, stages, unlocked, spawn } from './StageRegistry'
 import type { Power } from './StageConfig'
@@ -38,7 +40,10 @@ export const checkpoint = (stage = 1, zone = 0) => ({
 })
 type RecordBook = { score: number; time: number; grade: number; bonus: boolean[] }
 export const fresh = () => ({
-  version: 3,
+  version: 4,
+  growth: profile(),
+  run: null as Trial | null,
+  ng: null as { cp: ReturnType<typeof checkpoint>; seen: string[]; open: number; finished: boolean } | null,
   coreDefeated: false,
   finalEscape: false,
   bossRecords: {} as Record<string, Book>,
@@ -66,7 +71,13 @@ export const key = 'gravity-shift.campaign.v1'
 export function read(): CampaignProgress | null {
   const raw = localStorage.getItem(key)
   if (raw === null) return null
-  const d = JSON.parse(raw) as CampaignProgress,
+  return decode(raw)
+}
+export function decode(raw: string): CampaignProgress {
+  const d = JSON.parse(raw, (k, v) => {
+      if (['__proto__', 'constructor', 'prototype'].includes(k)) throw Error('Invalid key')
+      return v
+    }) as CampaignProgress,
     c = d.cp,
     s = stages[c.stage - 1]
   if (d.version === 1) {
@@ -89,8 +100,28 @@ export function read(): CampaignProgress | null {
     d.eligibility = { ...fresh().eligibility }
     d.version = 3
   }
+  if (d.version === 3) {
+    d.growth = profile(d.gp)
+    d.ng = null
+    d.run = null
+    d.version = 4
+  }
   if (
-    d.version !== 3 ||
+    d.version !== 4 ||
+    !valid(d) ||
+    (d.run !== null && !validRun(d.run)) ||
+    (d.ng !== null &&
+      (!Array.isArray(d.ng.seen) || typeof d.ng.finished !== 'boolean' || !d.campaignClear)) ||
+    typeof d.finished !== 'boolean' ||
+    c.hp <= 0 ||
+    c.hp > 160 ||
+    c.energy < 0 ||
+    c.energy > 130 ||
+    c.gauge < 0 ||
+    c.gauge > 100 ||
+    d.logs.some((i) => !Number.isInteger(i) || i < 0 || i >= 20) ||
+    !Number.isInteger(c.zone) ||
+    !Number.isInteger(c.stage) ||
     !d.bossRecords ||
     Array.isArray(d.bossRecords) ||
     typeof d.bossRecords !== 'object' ||
@@ -118,6 +149,16 @@ export function read(): CampaignProgress | null {
       ([k, v]) => typeof v === 'boolean' || Number.isFinite(d.totals[k as keyof Stats]),
     ) ||
     !s?.zones[c.zone] ||
+    !Array.isArray(d.bosses) ||
+    !Array.isArray(d.logs) ||
+    new Set(d.logs).size !== d.logs.length ||
+    ![d.records, d.settings, d.bossRecords, d.milestones].every(
+      (x) => x && typeof x === 'object' && !Array.isArray(x),
+    ) ||
+    ![...d.cp.powers, ...d.powers].every((x) => unlocked(10, 5).includes(x)) ||
+    !d.cp.position.every((v) => Math.abs(v) <= 100) ||
+    Math.abs(Math.hypot(...d.cp.heading) - 1) > 0.01 ||
+    !d.seen.every((v) => typeof v === 'string') ||
     !levels.includes(d.difficulty) ||
     !Number.isInteger(d.open) ||
     d.open < c.stage ||
@@ -154,6 +195,7 @@ export function read(): CampaignProgress | null {
     )
   )
     throw Error('손상되었거나 호환되지 않는 저장본')
+  if (d.ng) decode(JSON.stringify({ ...d, ...d.ng, ng: null }))
   return d
 }
 export function save(d: CampaignProgress) {
@@ -207,7 +249,7 @@ export function result(d: CampaignProgress, t: Stats) {
   a.combo = Math.max(a.combo, t.combo)
   a.style = Math.max(a.style, t.style)
   d.milestones[id] = [...new Set([...(d.milestones[id] || []), ...d.cp.completed])]
-  d.gp += gp
+  log(d, (old ? 'REPLAY ' : 'STAGE ') + id, gp, 300 + Math.floor(((id - 1) * 1200) / 9) + count * 50)
   d.open = Math.min(stages.length, Math.max(d.open, id + 1))
   if (id < stages.length) selectStage(d, id + 1)
   else {
@@ -217,6 +259,12 @@ export function result(d: CampaignProgress, t: Stats) {
       d.eligibility = { plus: true, rush: d.bosses.length >= 5, endless: true, master: true }
     } else d.previewClear = true
     d.cp = checkpoint(id)
+  }
+  check(d)
+  if (!d.finished) {
+    const a = derive(d.growth)
+    d.cp.hp = a.hp
+    d.cp.energy = a.energy
   }
   return { score, grade: balance.ranks[grade], gp, record, count, logs, first: !old }
 }

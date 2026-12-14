@@ -57,10 +57,10 @@ export class MovementHUD {
     if (this.time > 0) return
     this.time = 0.055
     get('motion').innerHTML =
-      `<b>${c.speed.toFixed(1)}</b> m/s　${p.grounded ? '접지' : c.surf ? '서핑' : '공중'} · ${['일반', '근접', '와이드'][view.mode]}<br>대시 ${'◆'.repeat(c.charges)}${'◇'.repeat(config.dash.charges - c.charges)} ${c.recharge ? c.recharge.toFixed(1) + 's' : ''}　추가 점프 ${c.extra ? '◆' : '◇'}`
+      `<b>${c.speed.toFixed(1)}</b> m/s　${p.grounded ? '접지' : c.surf ? '서핑' : '공중'} · ${['일반', '근접', '와이드'][view.mode]}<br>대시 ${'◆'.repeat(c.charges)}${'◇'.repeat(Math.max(0, c.mods.charges - c.charges))} ${c.recharge ? c.recharge.toFixed(1) + 's' : ''}　추가 점프 ${c.extra ? '◆'.repeat(c.extra) : '◇'}`
     if (c.zero)
       get('motion').innerHTML =
-        `<b>${c.speed.toFixed(1)}</b> m/s　무중력<br>대시 ${c.charges}/2 · Space ↑ Ctrl ↓`
+        `<b>${c.speed.toFixed(1)}</b> m/s　무중력<br>대시 ${c.charges}/${c.mods.charges} · Space ↑ Ctrl ↓`
     const marker = get('landing')
     marker.hidden = true
     if (g.target >= 0) {

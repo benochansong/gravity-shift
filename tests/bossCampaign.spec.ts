@@ -49,6 +49,9 @@ test('boss original v2 preview, intro skip, one payout and post-fight restore', 
       kills: record.kills,
       open: d.open,
       credits: d.gp - 14300,
+      growthCredits: d.growth.ledger
+        .filter((l) => !l.event.startsWith('BOSS '))
+        .reduce((n, l) => n + l.gp, 0),
       reward: b.reward,
       dirs: dirs.size,
       line,
@@ -73,7 +76,8 @@ test('boss original v2 preview, intro skip, one payout and post-fight restore', 
     logs: old.logs,
   })
   expect(state.line).toContain('FINAL ANOMALY')
-  expect(state.credits).toBe(state.reward!.gp)
+  expect(state.credits).toBe(state.reward!.gp + state.growthCredits)
+  expect(state.growthCredits).toBeGreaterThan(0)
   expect(state.credits).toBeGreaterThanOrEqual(5000)
   await page.locator('#boss-next').click()
   await page.waitForFunction(() => window.game?.stage?.cp.zone === 4)

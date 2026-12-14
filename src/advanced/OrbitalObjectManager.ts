@@ -56,7 +56,7 @@ export class OrbitalObjectManager {
       mass += b.mass
       this.delta.copy(b.position).sub(p).applyQuaternion(this.axis.clone().invert())
       order.set(b, Math.atan2(this.delta.z, this.delta.x))
-      if (order.size === cfg.targets) break
+      if (order.size === this.g.upgrades.slots) break
     }
     const sorted = [...order].sort((a, b) => a[1] - b[1])
     // Keep circular ordering to avoid pulling objects through the player.

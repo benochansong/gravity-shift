@@ -1,3 +1,4 @@
+import { derive } from '../progression/Profile'
 import * as T from 'three'
 import type { Player } from './Player'
 import { config as c } from '../config/GameConfig'
@@ -9,6 +10,10 @@ import type { PlayerCamera } from './PlayerCamera'
 const dt = c.step
 const tick = (t: number) => Math.max(0, t - dt - 1e-12)
 export class PlayerController {
+  airJumps = 0
+  constructor(public mods = derive()) {
+    this.reset()
+  }
   specialKeys = false
   state = new PlayerStateMachine()
   charges = c.dash.charges
@@ -31,8 +36,8 @@ export class PlayerController {
   onDashEnd?: () => void
 
   reset() {
-    this.charges = c.dash.charges
-    this.extra = c.extraJumps
+    this.charges = this.mods.charges
+    this.extra = c.extraJumps + Number(this.mods.surf === 3)
     this.remaining = this.recharge = this.shiftDelay = this.jumpBuffer = this.grace = this.speed = 0
     this.support.setScalar(0)
     this.zero = this.surf = false
@@ -60,7 +65,7 @@ export class PlayerController {
     if (!this.dashDir.lengthSq()) view.camera.getWorldDirection(this.dashDir)
     this.remaining = c.dash.duration
     this.charges--
-    if (!this.recharge) this.recharge = c.dash.cooldown
+    if (!this.recharge) this.recharge = c.dash.cooldown * this.mods.dash
     this.state.set('GRAVITY_DASH', this.remaining)
     return true
   }
@@ -81,7 +86,7 @@ export class PlayerController {
   ) {
     this.shiftDelay = tick(this.shiftDelay)
     if (this.recharge && !(this.recharge = tick(this.recharge))) {
-      if (++this.charges < c.dash.charges) this.recharge = c.dash.cooldown
+      if (++this.charges < this.mods.charges) this.recharge = c.dash.cooldown * this.mods.dash
     }
     this.jumpBuffer = jump ? c.jumpBuffer : tick(this.jumpBuffer)
     this.grace = p.grounded ? c.coyote : tick(this.grace)
@@ -103,19 +108,32 @@ export class PlayerController {
       v.addScaledVector(this.flight(keys, camera), fieldConfig.zeroThrust * dt).clampLength(0, cap)
     } else {
       if (p.grounded) {
-        input.projectOnPlane(ground).normalize().multiplyScalar(max)
+        input
+          .projectOnPlane(ground)
+          .normalize()
+          .multiplyScalar(max * this.mods.speed * (this.mods.phantom > 0 ? 1.2 : 1))
         const acc = input.lengthSq() ? c.acceleration : c.brake
-        v.add(input.sub(this.tangent).clampLength(0, acc * dt))
+        v.add(
+          input.sub(this.tangent).clampLength(0, acc * dt * (this.shiftDelay && this.mods.surf ? 0.6 : 1)),
+        )
         if (ground.dot(up) < 0.999)
           v.addScaledVector(up, c.gravity * dt).addScaledVector(ground, -c.gravity * dt)
       } else if (input.lengthSq()) {
         // Preserve inherited surf momentum while limiting player-supplied acceleration.
         const cap = Math.max(c.airSpeed, this.tangent.length())
-        this.tangent.addScaledVector(input, c.airAcceleration * dt).clampLength(0, cap)
+        this.tangent
+          .addScaledVector(
+            input,
+            c.airAcceleration * dt * this.mods.air * (this.surf && this.mods.surf >= 2 ? 1.25 : 1),
+          )
+          .clampLength(0, cap)
         v.copy(this.tangent.addScaledVector(up, v.dot(up)))
       }
       if (!this.state.locked && this.jumpBuffer && (this.grace || this.extra)) {
-        if (!this.grace) this.extra--
+        if (!this.grace) {
+          this.extra--
+          this.airJumps++
+        }
         this.jumpBuffer = this.grace = 0
         v.addScaledVector(up, c.jump - v.dot(up))
         p.grounded = false
@@ -182,7 +200,7 @@ export class PlayerController {
       this.onImpact?.(event)
     }
     p.grounded = ground
-    if (ground) this.extra = c.extraJumps
+    if (ground) this.extra = c.extraJumps + Number(this.mods.surf === 3)
     this.speed = b.velocity.length()
     this.surf = !ground && this.speed >= c.surf && !this.remaining
     const v = this.v.copy(b.velocity)

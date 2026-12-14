@@ -34,7 +34,15 @@ export abstract class GravityVolume {
     protected g: Game,
     readonly kind: 'hole' | 'collapse',
   ) {
-    this.spec = cfg[kind]
+    this.spec =
+      kind === 'hole'
+        ? {
+            ...cfg.hole,
+            radius: cfg.hole.radius * (g.upgrades.hole ? 1.1 : 1),
+            lifetime: cfg.hole.lifetime + (g.upgrades.hole >= 3 ? 2 : 0),
+            cooldown: cfg.hole.cooldown * g.upgrades.holeCD,
+          }
+        : cfg.collapse
     this.id = this.priority = this.spec.priority
     this.radius = this.spec.radius
     this.owner = g.player.body.id
@@ -50,6 +58,7 @@ export abstract class GravityVolume {
     this.running = true
     this.elapsed = this.phase = 0
     this.up.copy(this.g.player.up)
+    if (this.kind === 'hole') this.g.campaign?.session.add('holes')
     this.source = this.g.combat!.abilities.impact.source(this.kind)
     this.source.expires += this.spec.lifetime
   }
@@ -123,6 +132,7 @@ export abstract class GravityVolume {
     ))
     source.root = root
     this.releases++
+    if (this.kind === 'collapse') this.g.campaign?.session.singularity(this.focus, source)
     for (const b of bodies) {
       const v = this.delta.copy(b.position).sub(this.focus)
       if (v.lengthSq() < 1e-6) v.copy(this.up)

@@ -14,10 +14,12 @@ export class EnemyDamageHandler {
   constructor(private m: EnemyManager) {}
   hurt(amount: number, cooldown = 0.32) {
     const m = this.m
+    if (m.g.upgrades.invincible > 0) return false
     if (m.god || m.done || this.health <= 0 || m.time < this.until) return false
     const loss = Math.min(this.health, Math.max(1, Math.round(amount)))
-    this.health -= loss
-    this.taken += loss
+    const applied = loss === this.health && m.g.campaign?.session.protect() ? loss - 1 : loss
+    this.health -= applied
+    this.taken += applied
     this.until = m.time + cooldown
     m.g.battle?.hurt()
     m.g.view.hit(0.48)
@@ -98,10 +100,12 @@ export class EnemyDamageHandler {
     g.battle!.scored(e, ev, broken)
     g.combat!.fx.hit(p, amount > 40 ? 3 : 1, 1)
     g.battle!.damage.ms += performance.now() - started
+    if (ev.critical) g.campaign?.session.add('weak')
     if (e.hp) return false
     e.enter('DEAD', time)
     e.interrupt()
     m.kills++
+    g.campaign?.session.kill(e, ev)
     m.fx.sound(e, 'death')
     g.advanced!.effects.flash(e.pos, e.spec.color, e.radius * 2.5)
     this.parts(e, e.spec.parts, e.pos, source)

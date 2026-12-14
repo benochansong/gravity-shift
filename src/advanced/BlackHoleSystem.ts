@@ -11,7 +11,7 @@ export class BlackHoleSystem extends GravityVolume {
   }
   cast() {
     if (this.running) {
-      if (this.active && this.elapsed >= cfg.early) this.elapsed = cfg.lifetime - cfg.burstTime
+      if (this.active && this.elapsed >= cfg.early) this.elapsed = this.spec.lifetime - cfg.burstTime
       return false
     }
     if (this.cooldown) return false
@@ -31,7 +31,7 @@ export class BlackHoleSystem extends GravityVolume {
     return true
   }
   advance() {
-    return this.elapsed >= cfg.lifetime - cfg.burstTime
+    return this.elapsed >= this.spec.lifetime - cfg.burstTime
       ? 3
       : this.elapsed >= cfg.horizon
         ? 2

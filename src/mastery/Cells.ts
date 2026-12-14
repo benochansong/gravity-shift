@@ -83,7 +83,8 @@ export class Cells {
   collect(kind: number) {
     const c = this.c,
       d = c.m.damage
-    if (kind <= 1) d.health = Math.min(100, d.health + (kind ? 40 : 20))
+    if (c.g.trial?.kind === 'master' && c.g.trial.index === 7 && kind >= 2) return
+    if (kind <= 1) d.health = Math.min(c.g.upgrades.hp, d.health + (kind ? 40 : 20))
     if (kind === 2 || kind === 3) c.energy.add(kind === 2 ? 20 : 40, names[kind])
     if (kind === 3) c.energy.boost = 8
     if (kind === 4) c.charge(15, names[kind])

@@ -1,3 +1,4 @@
+import { factor, scale } from '../progression/Session'
 import * as T from 'three'
 import type { Body } from 'cannon-es'
 import type { Game } from '../core/Game'
@@ -75,7 +76,10 @@ export class BossManager implements BossPort {
   constructor(public g: Game) {
     this.spec = bosses.find((s) => s.id === g.stage!.zone.elite)!
     this.rules = difficulty(g.progress!.difficulty)
+    if (g.cycle || (g.trial?.kind === 'endless' && g.trial.round >= 40) || g.trial?.kind === 'master')
+      this.rules.tier = Math.max(2, this.rules.tier)
     this.lab = g.map === 'boss'
+    Object.assign(this.rules, scale(g, this.rules))
     this.max = this.hp = Math.round(this.spec.hp * this.rules.hp)
     if (g.stage!.late) {
       g.stage!.late.art.aura.visible = false
@@ -197,8 +201,19 @@ export class BossManager implements BossPort {
     const gravity = physical ? 1 : 1 - this.resist * 0.65
     const damage = Math.min(
       this.hp,
-      Math.max(1, Math.round(base * modifier * gravity * armor * (1 + this.links * 0.09))),
+      Math.max(
+        1,
+        Math.round(
+          base *
+            factor(g.upgrades, type, physical) *
+            (critical ? Math.min(2.5, modifier + g.upgrades.critical) : modifier) *
+            gravity *
+            armor *
+            (1 + this.links * 0.09),
+        ),
+      ),
     )
+    if (critical) g.campaign?.session.add('weak')
     this.hp -= damage
     this.event!.health.fraction = this.hp / this.max
     this.model.stagger = 0.14
@@ -360,7 +375,7 @@ export class BossManager implements BossPort {
         return
       }
       this.model.drift.addScaledVector(f.direction, 2 * (1 - this.resist))
-      this.hit(closest, f.kind === 'crush' ? 48 : 9, 'field')
+      this.hit(closest, f.kind === 'crush' ? 48 : 9, f.kind === 'crush' ? 'crush' : 'field')
       return
     }
   }
@@ -448,7 +463,15 @@ export class BossManager implements BossPort {
     this.event!.defeated()
   }
   settle() {
-    if (this.saved || !this.run || this.lab || this.g.enemies!.practice || this.g.advanced!.gauge.debug)
+    if (
+      this.g.trial ||
+      this.g.campaign?.session.tainted ||
+      this.saved ||
+      !this.run ||
+      this.lab ||
+      this.g.enemies!.practice ||
+      this.g.advanced!.gauge.debug
+    )
       return
     this.saved = true
     this.reward = award(this.g.progress!, this.spec, this.run, this.possible)
