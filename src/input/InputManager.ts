@@ -4,6 +4,7 @@ export class InputManager {
   private drag = false
   private moved = false
   private lockUnavailable = false
+  modifier = 'KeyB'
   private listeners = new AbortController()
 
   constructor(
@@ -18,8 +19,14 @@ export class InputManager {
     window.addEventListener(
       'keydown',
       (e) => {
-        if (e.altKey || e.metaKey || e.repeat) return
-        if (e.ctrlKey && !/^(Key[WASDQRV]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code)) return
+        if (e.metaKey || e.repeat) return
+        if (active() && (e.altKey || this.keys.has(this.modifier)) && /^(Digit|Numpad)[1-6]$/.test(e.code)) {
+          e.preventDefault()
+          action('Local' + e.code.at(-1))
+          return
+        }
+        if (e.altKey) return
+        if (e.ctrlKey && !/^(Key[WASDQRVEZ]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code)) return
         if (e.ctrlKey) e.preventDefault()
         const code = e.code
         if (!active() && !['KeyP', 'F2'].includes(code)) return
@@ -31,7 +38,23 @@ export class InputManager {
       },
       options,
     )
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code), options)
+    window.addEventListener(
+      'keyup',
+      (e) => {
+        if (this.keys.delete(e.code) && active() && (e.code === 'KeyE' || e.code === 'KeyZ'))
+          action('End' + e.code)
+      },
+      options,
+    )
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        if (!active()) return
+        e.preventDefault()
+        action(e.deltaY < 0 ? 'Farther' : 'Nearer')
+      },
+      { ...options, passive: false },
+    )
     canvas.addEventListener('contextmenu', (e) => e.preventDefault(), options)
     canvas.addEventListener(
       'mousedown',

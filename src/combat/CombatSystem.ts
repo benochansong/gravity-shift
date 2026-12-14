@@ -6,10 +6,13 @@ import { AbilityManager } from './AbilityManager'
 import { CombatEffects } from './CombatEffects'
 import { combatConfig as cfg } from './CombatConfig'
 
-const key = 'gravity-shift.combat.best'
+import { fieldZones } from '../levels/FieldLab'
+import { fieldConfig } from '../fields/GravityFieldConfig'
 export class CombatSystem {
   readonly abilities: AbilityManager
   readonly fx: CombatEffects
+  private key = 'gravity-shift.combat.best'
+  private duration = cfg.challenge
   zone = 0
   left = cfg.challenge
   best = 0
@@ -20,6 +23,11 @@ export class CombatSystem {
     private g: Game,
     signal: AbortSignal,
   ) {
+    if (g.fieldLab) {
+      this.zone = g.fieldLab.zone
+      this.key = 'gravity-shift.chaos.best'
+      this.left = this.duration = fieldConfig.challenge
+    }
     this.abilities = new AbilityManager(g)
     this.fx = new CombatEffects(g, this.abilities)
     g.renderer.scene.add(this.fx)
@@ -35,9 +43,11 @@ export class CombatSystem {
     }
     this.abilities.impact.onHit = (pos, rank, count) => this.fx.hit(pos, rank, count)
     try {
-      this.best = Number(localStorage.getItem(key)) || 0
+      this.best = Number(localStorage.getItem(this.key)) || 0
     } catch {}
-    document.querySelector('header small')!.textContent = 'GRAVITY COMBAT LAB'
+    document.querySelector('header small')!.textContent = g.fieldLab
+      ? 'GRAVITY FIELD LABORATORY'
+      : 'GRAVITY COMBAT LAB'
     for (const id of ['combat', 'race', 'training', 'reduceLabel']) get(id).hidden = false
     get('count').textContent = String(g.physics.objects.filter((o) => o.body.mass).length)
     get('reduce').addEventListener(
@@ -46,7 +56,9 @@ export class CombatSystem {
       { signal },
     )
     get('training').innerHTML = zones
-      .map(([id, title], i) => `<button data-zone="${i}">${id} · ${title}</button>`)
+      .map(
+        ([id, title], i) => `<button data-zone="${i}">${id} · ${g.fieldLab ? fieldZones[i] : title}</button>`,
+      )
       .join('')
     get('training')
       .querySelectorAll('button')
@@ -62,6 +74,10 @@ export class CombatSystem {
       })
   }
   select(i: number) {
+    if (this.g.fieldLab) {
+      this.g.fieldLab.select(i)
+      return
+    }
     this.zone = i
     const [, , x, z] = zones[i]
     this.g.player.spawn.set(x, 1.06, z)
@@ -91,7 +107,7 @@ export class CombatSystem {
     this.abilities.reset()
     for (const robot of this.g.combatLab!.units.values()) robot.reset()
     this.active = false
-    this.left = cfg.challenge
+    this.left = this.duration
     this.ui = 0
   }
   before() {
@@ -115,16 +131,18 @@ export class CombatSystem {
         }
         obj.reset()
         impact.sources.delete(obj.body)
+        this.g.fields?.combos?.forget(obj.body)
         robot.reset()
       }
     }
     if (this.active && (this.left = Math.max(0, this.left - config.step)) < 1e-8) {
       this.left = 0
       this.active = false
+      this.g.fields?.cancel()
       this.cancel()
       this.best = Math.max(this.best, impact.score)
       try {
-        localStorage.setItem(key, String(this.best))
+        localStorage.setItem(this.key, String(this.best))
       } catch {}
       this.ui = 0
     }
@@ -158,7 +176,8 @@ export class CombatSystem {
     const status = (v: number) => (v ? v.toFixed(1) + 's' : '준비')
     get('combat').innerHTML =
       `밀기 ${status(cd.push)}　당기기 ${held ? '유지' : status(cd.pull)}　투척 ${status(cd.throw)}<br>충격파 ${status(cd.wave)}　명중 ${impact.hits}　최대 연쇄 ${impact.bestChain}`
-    const [id, title] = zones[this.zone]
+    const [id, label] = zones[this.zone]
+    const title = this.g.fieldLab ? fieldZones[this.zone] : label
     const clock =
       this.zone === 5
         ? this.left

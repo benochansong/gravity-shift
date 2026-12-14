@@ -1,6 +1,7 @@
 import { Body, World } from 'cannon-es'
 import { Vector3 } from 'three'
 import { config, directions } from '../config/GameConfig'
+import { GravityResolver } from '../fields/GravityResolver'
 
 export class GravitySystem {
   readonly up = new Vector3(0, 1, 0)
@@ -13,9 +14,9 @@ export class GravitySystem {
     world.gravity.set(0, -strength, 0)
   }
 
-  // Local fields can later apply only the difference from world.gravity.
-  accelerationAt(_body: Body) {
-    return this.world.gravity.clone()
+  readonly resolver = new GravityResolver()
+  accelerationAt(body: Body) {
+    return this.resolver.effective(body, this.world.gravity).clone()
   }
 
   set(index: number) {

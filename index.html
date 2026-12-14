@@ -37,6 +37,8 @@
       <pre id="debug" hidden></pre>
       <div id="race" hidden></div>
       <div id="motion"></div>
+      <div id="spatial" hidden></div>
+      <div id="spatialNotice"></div>
       <div id="combat" hidden></div>
       <div id="combo"></div>
       <div id="focus"></div>
@@ -95,12 +97,26 @@
       <small>GRAVITY SHIFT</small>
       <h2>일시 정지</h2>
       <nav>
-        <a href="?map=chamber">실험실</a><a href="?map=parkour">파쿠르</a
-        ><a href="?map=combat">전투 훈련장</a>
+        <a href="?map=chamber">실험실</a><a href="?map=parkour">파쿠르</a><a href="?map=combat">전투 훈련장</a
+        ><a href="?map=field">중력장 연구소</a>
       </nav>
       <div id="training" hidden></div>
+      <div id="puzzles" hidden></div>
+      <div id="abilityOptions" hidden>
+        <label
+          >국소 방향 선택 · Alt 대체 키<select id="modifier">
+            <option value="KeyB">B</option>
+            <option value="KeyH">H</option>
+            <option value="KeyY">Y</option>
+          </select></label
+        >
+        <p>
+          Z 무중력 · E 방향장 · E 길게 압축 · Alt + 1–6 방향<br />누른 동안 범위 확인 · 놓아서 생성 · 휠 거리
+          · T 자동<br />연구소 G 구역 변경 · N 다음 퍼즐 · F 120초 도전
+        </p>
+      </div>
       <label id="reduceLabel" hidden
-        >전투 효과 축소 · 슬로모션 끄기<input id="reduce" type="checkbox"
+        >중력장·전투 효과 축소 · 슬로모션 끄기<input id="reduce" type="checkbox"
       /></label>
       <section id="options"></section>
       <label>속도선<input type="checkbox" id="lines" checked /></label>
@@ -110,7 +126,7 @@
       <label>효과음<input type="checkbox" id="sound" checked /></label>
       <label>FPS · 물리 정보 (F2)<input type="checkbox" id="stats" /></label>
       <p>
-        V 시점 · X 걷기 · Ctrl 또는 Z 질주 · Shift 대시<br />Space 2단 점프 · R 초기화 · P / Esc 일시 정지<br />파쿠르에서
+        V 시점 · X 걷기 · Ctrl 또는 C 질주 · Shift 대시<br />Space 2단 점프 · R 초기화 · P / Esc 일시 정지<br />파쿠르에서
         T를 누르면 직전 게이트로 복귀합니다.
       </p>
       <p>

@@ -6,7 +6,7 @@ export class ShiftSound {
     this.context ??= new AudioContext()
     if (this.context.state === 'suspended') void this.context.resume()
   }
-  tone(from: number, to: number, volume = 0.06, duration = 0.18, type: OscillatorType = 'sine') {
+  tone(from: number, to: number, volume = 0.06, duration = 0.18, type: OscillatorType = 'sine', pan = 0) {
     const ctx = this.context
     if (!ctx || !this.enabled) return
     const osc = ctx.createOscillator(),
@@ -18,7 +18,11 @@ export class ShiftSound {
     gain.gain.setValueAtTime(0.0001, t)
     gain.gain.exponentialRampToValueAtTime(volume, t + 0.012)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    osc.connect(gain).connect(ctx.destination)
+    if (pan) {
+      const panner = ctx.createStereoPanner()
+      panner.pan.value = Math.max(-1, Math.min(1, pan))
+      osc.connect(gain).connect(panner).connect(ctx.destination)
+    } else osc.connect(gain).connect(ctx.destination)
     osc.start()
     osc.stop(t + duration + 0.01)
   }

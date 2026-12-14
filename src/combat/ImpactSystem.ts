@@ -4,9 +4,9 @@ import type { Game } from '../core/Game'
 import type { TargetingSystem } from './TargetingSystem'
 import { combatConfig as cfg, type Ability } from './CombatConfig'
 
-type Source = {
+export type Source = {
   id: number
-  ability: Ability
+  ability: Ability | 'local' | 'crush'
   expires: number
   count: number
   total: number
@@ -31,13 +31,14 @@ export class ImpactSystem {
     speed: number
     score: number
     source: number
-    ability: Ability
+    ability: Source['ability']
     rank: number
     point: Vector3
     normal: Vector3
     bodies: C.Body[]
   }
   onHit?: (pos: Vector3, rank: number, count: number) => void
+  onScore?: (source: Source, a: C.Body, b: C.Body) => void
   constructor(
     private g: Game,
     private targeting: TargetingSystem,
@@ -51,7 +52,7 @@ export class ImpactSystem {
     this.last = ''
     this.recent = undefined
   }
-  source(ability: Ability): Source {
+  source(ability: Source['ability']): Source {
     return {
       id: ++this.sequence,
       ability,
@@ -60,6 +61,9 @@ export class ImpactSystem {
       total: 0,
       pairs: new Set(),
     }
+  }
+  valid(source: Source) {
+    return this.time < source.expires
   }
   capture(dt: number) {
     this.time += dt
@@ -116,6 +120,7 @@ export class ImpactSystem {
         normal: new Vector3().copy(ni),
         bodies: [a, b],
       }
+      this.onScore?.(src, a, b)
       this.onHit?.(point, rank, src.count)
       for (const body of [a, b]) {
         const o = this.targeting.objects.get(body)

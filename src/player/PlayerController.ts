@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Player } from './Player'
 import { config as c } from '../config/GameConfig'
+import { fieldConfig } from '../fields/GravityFieldConfig'
 import { PlayerStateMachine, type ImpactEvent } from './PlayerStateMachine'
 import type { PhysicsWorld } from '../physics/PhysicsWorld'
 import type { PlayerCamera } from './PlayerCamera'
@@ -17,6 +18,7 @@ export class PlayerController {
   jumpBuffer = 0
   grace = 0
   surf = false
+  zero = false
   speed = 0
   private v = new T.Vector3()
   private wish = new T.Vector3()
@@ -32,7 +34,7 @@ export class PlayerController {
     this.extra = c.extraJumps
     this.remaining = this.recharge = this.shiftDelay = this.jumpBuffer = this.grace = this.speed = 0
     this.support.setScalar(0)
-    this.surf = false
+    this.zero = this.surf = false
     this.state.set('IDLE')
   }
   shifted() {
@@ -51,7 +53,9 @@ export class PlayerController {
   }
   dash(view: PlayerCamera, keys: Set<string>, up: T.Vector3) {
     if (this.state.locked || this.remaining || !this.charges) return false
-    this.dashDir.copy(this.input(keys, view.heading, up))
+    this.dashDir.copy(
+      this.zero ? this.flight(keys, view.camera.quaternion) : this.input(keys, view.heading, up),
+    )
     if (!this.dashDir.lengthSq()) view.camera.getWorldDirection(this.dashDir)
     this.remaining = c.dash.duration
     this.charges--
@@ -59,7 +63,21 @@ export class PlayerController {
     this.state.set('GRAVITY_DASH', this.remaining)
     return true
   }
-  move(p: Player, up: T.Vector3, heading: T.Quaternion, keys: Set<string>, jump: boolean) {
+  private flight(keys: Set<string>, frame: T.Quaternion) {
+    const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
+    return this.wish
+      .set(axis('KeyD', 'KeyA'), axis('Space', 'ControlLeft'), axis('KeyS', 'KeyW'))
+      .normalize()
+      .applyQuaternion(frame)
+  }
+  move(
+    p: Player,
+    up: T.Vector3,
+    heading: T.Quaternion,
+    keys: Set<string>,
+    jump: boolean,
+    camera: T.Quaternion,
+  ) {
     this.shiftDelay = tick(this.shiftDelay)
     if (this.recharge && !(this.recharge = tick(this.recharge))) {
       if (++this.charges < c.dash.charges) this.recharge = c.dash.cooldown
@@ -70,10 +88,14 @@ export class PlayerController {
     const ground = p.grounded ? this.support : up
     const input = this.input(keys, heading, up)
     if (this.state.locked) input.setScalar(0)
-    const max = keys.has('ControlLeft') || keys.has('KeyZ') ? c.sprint : keys.has('KeyX') ? c.walk : c.run
+    const max = keys.has('ControlLeft') || keys.has('KeyC') ? c.sprint : keys.has('KeyX') ? c.walk : c.run
     this.tangent.copy(v).projectOnPlane(ground)
     if (this.remaining) v.copy(this.dashDir).multiplyScalar(c.dash.speed)
-    else if (this.state.state !== 'ZERO_GRAVITY') {
+    else if (this.zero) {
+      this.jumpBuffer = this.grace = 0
+      const cap = Math.max(fieldConfig.zeroSpeed, v.length())
+      v.addScaledVector(this.flight(keys, camera), fieldConfig.zeroThrust * dt).clampLength(0, cap)
+    } else {
       if (p.grounded) {
         input.projectOnPlane(ground).normalize().multiplyScalar(max)
         const acc = input.lengthSq() ? c.acceleration : c.brake
@@ -99,7 +121,7 @@ export class PlayerController {
   }
 
   after(p: Player, physics: PhysicsWorld) {
-    const up = physics.gravity.up,
+    const up = p.up,
       b = p.body
     let ground = false,
       block = false,
@@ -110,7 +132,7 @@ export class PlayerController {
       if (!contact.enabled || (bi !== b && bj !== b)) continue
       const n = this.normal.copy(ni).multiplyScalar(bi === b ? -1 : 1)
       const support = n.dot(up)
-      const floor = support > 0.62 && this.v.dot(n) < 1
+      const floor = !this.zero && support > 0.62 && this.v.dot(n) < 1
       if (floor && support > best) {
         ground = true
         best = support
@@ -134,6 +156,15 @@ export class PlayerController {
       b.velocity.scale(block ? 0.18 : 0.58, b.velocity)
       this.onDashEnd?.()
       this.state.set('FALL')
+    }
+    if (this.zero) {
+      this.state.set('ZERO_GRAVITY')
+      this.surf = false
+      this.speed = b.velocity.length()
+      p.speed = 0
+      p.grounded = false
+      p.suit.action = this.state.state
+      return
     }
     if (event) {
       const s = event.speed

@@ -54,7 +54,7 @@ export class HUD {
       const vec = (v: number[]) => v.map((n) => n.toFixed(2)).join('  ')
       get('debug').textContent = [
         `${Math.round(this.frames / this.elapsed)} FPS     ${player.grounded ? '접지' : '공중'}`,
-        'G   ' + vec(this.gravity.up.clone().multiplyScalar(-this.gravity.strength).toArray()),
+        'G   ' + vec(this.gravity.accelerationAt(player.body).toArray()),
         'POS ' + vec(player.body.position.toArray()),
         'VEL ' + vec(player.body.velocity.toArray()),
       ].join('\n')

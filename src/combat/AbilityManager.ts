@@ -64,6 +64,7 @@ export class AbilityManager {
       this.held = o
       o.body.wakeUp()
       this.impact.sources.delete(o.body)
+      this.g.fields?.combos?.pull(o.body)
       this.onCast?.('pull', 1, o)
     }
     if (code === 'Attack') {
@@ -103,6 +104,7 @@ export class AbilityManager {
       o.body.applyImpulse(this.force)
       o.recover()
       this.impact.sources.set(o.body, source)
+      this.g.fields?.combos?.attack(o.body, source, power)
     }
     this.affected = hits.length
     this.cooldown[type] = cfg[type].cooldown
@@ -121,7 +123,9 @@ export class AbilityManager {
     this.force.set(impulse.x, impulse.y, impulse.z)
     o.body.applyImpulse(this.force)
     o.recover()
-    this.impact.sources.set(o.body, this.impact.source('throw'))
+    const source = this.impact.source('throw')
+    this.impact.sources.set(o.body, source)
+    this.g.fields?.combos?.attack(o.body, source, 1)
     this.drop()
     this.cooldown.throw = cfg.throw.cooldown
     this.onCast?.('throw', 1, o)

@@ -17,6 +17,7 @@ export class TargetingSystem {
     for (const o of g.physics.objects) this.objects.set(o.body, o)
   }
   resistance(o: PhysicsObject) {
+    if (this.g.fieldLab && this.g.fields) return this.g.fields.resistanceOf(o.body)
     return this.g.combatLab?.units.get(o)?.specs[2] ?? 0
   }
   name(o: PhysicsObject) {

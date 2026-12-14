@@ -1,4 +1,6 @@
 import { Renderer } from './Renderer'
+import { FieldLab } from '../levels/FieldLab'
+import { GravityFieldManager } from '../fields/GravityFieldManager'
 import { ContactShadows } from '../effects/ContactShadows'
 import { CombatLab } from '../levels/CombatLab'
 import { CombatSystem } from '../combat/CombatSystem'
@@ -23,7 +25,10 @@ export class Game {
   readonly physics = new PhysicsWorld()
   readonly map = new URLSearchParams(location.search).get('map')
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
-  readonly combatLab = this.map === 'combat' ? new CombatLab(this.renderer.scene, this.physics) : null
+  readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
+  readonly combatLab =
+    this.fieldLab ?? (this.map === 'combat' ? new CombatLab(this.renderer.scene, this.physics) : null)
+  readonly fields?: GravityFieldManager
   readonly combat?: CombatSystem
   readonly arena = this.lab ?? this.combatLab ?? new TestArena(this.renderer.scene, this.physics)
   readonly player = new Player(this.physics)
@@ -73,6 +78,7 @@ export class Game {
       () => this.sound.unlock(),
       !!this.combat,
     )
+    if (!this.lab) this.fields = new GravityFieldManager(this, this.listeners.signal)
     const options = { signal: this.listeners.signal }
     const resize = () => this.renderer.resize(this.view.camera)
     window.addEventListener(
@@ -130,13 +136,17 @@ export class Game {
     if (code === 'KeyP' || code === 'Escape') this.pause(!this.paused)
     if (code === 'KeyV') this.view.cycle()
     if (code === 'KeyT' && this.lab) this.respawn()
-    if (code === 'ShiftLeft' && this.controller.dash(this.view, this.input.keys, this.physics.gravity.up))
+    if (code === 'KeyN' && this.fieldLab?.zone === 4) this.fieldLab.select(4, (this.fieldLab.puzzle % 5) + 1)
+    if (code === 'ShiftLeft' && this.controller.dash(this.view, this.input.keys, this.player.up)) {
+      this.fields?.combos?.dashed()
       this.sound.tone(840, 58, 0.09, 0.32, 'triangle')
+    }
     if (code === 'F2') get('stats').click()
     if (code === 'KeyM') {
       this.pause(true, true)
       return
     }
+    this.fields?.action(code)
     this.combat?.action(code)
   }
 
@@ -145,6 +155,7 @@ export class Game {
     this.paused = value
     this.input.clear()
     if (value) {
+      this.fields?.cancel()
       this.combat?.cancel()
       this.loop.stop()
       if (document.pointerLockElement) document.exitPointerLock()
@@ -162,9 +173,12 @@ export class Game {
     if (this.controller.shiftDelay || this.controller.state.locked) return
     const old = gravity.up.clone()
     if (!gravity.set(index)) return
-    this.player.align()
-    this.controller.shifted()
-    this.view.turn(old, gravity.up)
+    if (old.dot(gravity.up) < -0.99) this.fields?.combos?.reversed()
+    if (!this.fields?.localPlayer) {
+      this.view.turn(this.player.up, gravity.up)
+      this.player.align()
+      this.controller.shifted()
+    } else this.controller.shiftDelay = config.shiftCooldown
     this.wave.scale.setScalar(1)
     this.hud.direction()
     this.wave.start(this.player.model, gravity.up)
@@ -172,6 +186,7 @@ export class Game {
   }
 
   respawn() {
+    this.fields?.reset()
     this.combat?.cancel()
     this.input.clear()
     this.controller.reset()
@@ -191,6 +206,8 @@ export class Game {
 
   reset() {
     this.lab?.reset()
+    this.fields?.reset()
+    this.fieldLab?.reset()
     this.combat?.reset()
     this.controller.reset()
     this.input.clear()
@@ -208,12 +225,14 @@ export class Game {
 
   step() {
     const { physics, player } = this
+    this.fields?.before()
     this.controller.move(
       player,
-      physics.gravity.up,
+      player.up,
       this.view.heading,
       this.input.keys,
       this.input.consumeJump(),
+      this.view.camera.quaternion,
     )
     this.combat?.before()
     physics.step()
@@ -223,6 +242,7 @@ export class Game {
       return
     }
     this.controller.after(player, physics)
+    this.fieldLab?.step(this)
     this.wind -= config.step
     if (this.controller.surf && this.wind <= 0) {
       this.sound.tone(62 + this.controller.speed * 3, 55, 0.04, 0.26, 'triangle')
@@ -244,11 +264,13 @@ export class Game {
     this.hud.update(this.target, this.player, dt)
     this.movementHUD.update(this, dt)
     this.combat?.draw(dt)
+    this.fields?.draw(dt)
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 
   dispose() {
     this.loop.stop()
+    this.fields?.reset()
     this.listeners.abort()
     this.input.dispose()
     this.sound.dispose()

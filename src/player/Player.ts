@@ -8,6 +8,7 @@ import { Suit } from './Suit'
 
 export class Player extends PhysicsObject {
   readonly suit = new Suit()
+  readonly up = new T.Vector3(0, 1, 0)
   grounded = false
   speed = 0
   constructor(private physics: PhysicsWorld) {
@@ -25,9 +26,9 @@ export class Player extends PhysicsObject {
     this.model.add(this.suit)
   }
 
-  align() {
+  align(up = this.physics.gravity.up) {
+    this.up.copy(up)
     this.grounded = false
-    const up = this.physics.gravity.up
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), up)
     this.body.quaternion.set(q.x, q.y, q.z, q.w)
     this.body.previousQuaternion.copy(this.body.quaternion)
