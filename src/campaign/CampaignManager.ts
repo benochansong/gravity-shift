@@ -151,7 +151,7 @@ export class CampaignManager {
     const learned = zone.learn?.map((p) => keys[p]).join('　')
     const lines = [
       ...(!cp.zone ? [stage.story, ...stage.opening] : []),
-      zone.radio,
+      this.radioLine,
       ...(g.boss ? [g.boss.spec.id, g.boss.spec.tip] : []),
       ...(zone.elite === 'GRAVITY CORE'
         ? ['GRAVITY IS ORDER.', 'FREEDOM IS CHAOS.', 'YOU ARE THE FINAL ANOMALY.']
@@ -177,13 +177,16 @@ export class CampaignManager {
               'ABSOLUTE CONTROL　 /　 모든 중력을 통제하는 하나의 코어.',
               'THE EXPERIMENT　 /　 ' + stage.story,
               'THE ANOMALY　 /　 실험실의 중력이 역전됐다.',
-              'THE AWAKENING　 /　 ' + zone.radio,
+              'THE AWAKENING　 /　 ' + this.radioLine,
               'GRAVITY SHIFT',
             ]
           : lines,
         open,
       )
     this.loaded = performance.now()
+  }
+  private get radioLine() {
+    return this.s.zone.radio.replace('{foes}', String(this.objective.encounter.total))
   }
   private start() {
     this.s.capsule.visible = false
@@ -195,7 +198,7 @@ export class CampaignManager {
       }
     } catch {}
     this.g.advanced!.effects.flash(new Vector3(0, 2, 20), 0x63ffed, 3)
-    this.tell(this.g.boss?.spec.tip ?? this.s.zone.radio, 8)
+    this.tell(this.g.boss?.spec.tip ?? this.radioLine, 8)
   }
   get logIndex() {
     return (this.s.stage.id - 1) * 2 + Number(this.s.cp.zone === 2)

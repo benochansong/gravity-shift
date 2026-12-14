@@ -45,7 +45,7 @@ export const fortress: StageConfig = {
       name: 'TOTAL WAR ARENA',
       goals: ['fight'],
       foes: 'SSADD DSGIR SDCN GRISS DNCA IDSGR SIC',
-      radio: '미라  /  경비 31기 접근 중. 한 분대씩 상대해요. 보급품이 중앙에 떨어집니다.',
+      radio: '미라  /  경비 {foes}기 접근 중. 한 분대씩 상대해요. 보급품이 중앙에 떨어집니다.',
     },
     {
       name: 'CORE GATE',

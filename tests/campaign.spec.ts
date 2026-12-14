@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { all } from '../src/progression/Modes'
+import { expect, test, type Page } from '@playwright/test'
 import { stages, duration, unlocked } from '../src/campaign/StageRegistry'
 import { fresh, checkpoint, selectStage, result, empty, key } from '../src/campaign/CampaignSaveSystem'
 import type { Game } from '../src/core/Game'
@@ -95,12 +96,36 @@ test('menu, camera, jump, gravity tutorial, checkpoint reload, resume and corrup
 test('chapter I + II | all zones, restored entry states, gated physics and assisted transitions', async ({
   page,
 }) => {
+  await finishStory(page, false)
+})
+test('NEW GAME+ | assisted ten-stage run preserves the story slot and advances the cycle', async ({
+  page,
+}) => {
+  await finishStory(page, true)
+})
+async function finishStory(page: Page, plus: boolean) {
   test.setTimeout(1200000)
   await page.routeWebSocket(/.*/, () => {}) // Ignore Vite reloads during the full checkpoint replay.
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
-  await page.locator('[data-cmd="0"]').click()
+  const story = checkpoint(7, 2)
+  if (plus) {
+    const data = fresh()
+    Object.assign(data, {
+      cp: story,
+      powers: all(),
+      open: 10,
+      campaignClear: true,
+      coreDefeated: true,
+      finalEscape: true,
+    })
+    for (const stage of stages) data.records[stage.id] = { time: 120, grade: 2, score: 900, bonus: [] }
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(data)])
+    await page.reload()
+    await page.locator('[data-cmd="8"]').click()
+    await page.locator('[data-action="plus"]').click()
+  } else await page.locator('[data-cmd="0"]').click()
   for (const stage of stages) {
     for (const [index, zone] of stage.zones.entries()) {
       await page.waitForFunction(
@@ -108,28 +133,30 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
         [stage.id, index],
         { timeout: 18000 },
       )
-      const died = await page.evaluate(() => {
-        const g = window.game,
-          cp = g.stage!.cp
-        g.loop.stop()
-        g.campaign!.skip()
-        const before = JSON.stringify([cp.stage, cp.zone, cp.powers, g.stage!.data.gp, cp.stats])
-        g.enemies!.damage.health = 0
-        g.combat!.abilities.impact.score += 999
-        g.step()
-        return { failed: !!document.querySelector('#outcome')!.textContent, before }
-      })
-      expect(died.failed).toBeTruthy()
-      await page.keyboard.press('r')
-      await page.waitForFunction(
-        () => window.game?.campaign && !window.game.campaign.frozen && window.game.campaign.time > 0,
-      )
-      const restored = await page.evaluate(() => {
-        const g = window.game,
-          cp = g.stage!.cp
-        return JSON.stringify([cp.stage, cp.zone, cp.powers, g.stage!.data.gp, cp.stats])
-      })
-      expect(restored).toEqual(died.before)
+      if (!plus || (!index && stage.id === 1)) {
+        const died = await page.evaluate(() => {
+          const g = window.game,
+            cp = g.stage!.cp
+          g.loop.stop()
+          g.campaign!.skip()
+          const before = JSON.stringify([cp.stage, cp.zone, cp.powers, g.stage!.data.gp, cp.stats])
+          g.enemies!.damage.health = 0
+          g.combat!.abilities.impact.score += 999
+          g.step()
+          return { failed: !!document.querySelector('#outcome')!.textContent, before }
+        })
+        expect(died.failed).toBeTruthy()
+        await page.keyboard.press('r')
+        await page.waitForFunction(
+          () => window.game?.campaign && !window.game.campaign.frozen && window.game.campaign.time > 0,
+        )
+        const restored = await page.evaluate(() => {
+          const g = window.game,
+            cp = g.stage!.cp
+          return JSON.stringify([cp.stage, cp.zone, cp.powers, g.stage!.data.gp, cp.stats])
+        })
+        expect(restored).toEqual(died.before)
+      }
       const outcome = await page.evaluate(() => {
         const g = window.game,
           s = g.stage!,
@@ -230,7 +257,10 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
             steps(90)
           } else if (k.endsWith('Seal')) go()
           else if (k === 'fight') {
-            for (let i = 0; i < 6500 && !o.encounter.clear; i++) {
+            // NG+ adds a squad and some units survive the 350 damage cap.
+            // Replaying the same fixture hit honours the seven-second duplicate guard.
+            const maxSteps = g.cycle ? 120 * 120 : 6500
+            for (let i = 0; i < maxSteps && !o.encounter.clear; i++) {
               g.step()
               if (g.boss && i % 60 === 0) g.boss.hit(g.boss.model.core, 950, 'fixture', true)
               for (const e of m.units.values()) if (!e.dead) m.damage.hit(e, 9999, 'fixture' + e.id)
@@ -313,7 +343,7 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
       console.log('zone', JSON.stringify(outcome))
       expect(outcome.error).toBeUndefined()
       expect(outcome.entry).toBeTruthy()
-      expect(outcome.powers).toEqual(unlocked(stage.id, index).length)
+      expect(outcome.powers).toEqual(plus ? all().length : unlocked(stage.id, index).length)
       if (zone.elite) {
         await expect(page.locator('#outcome')).toContainText('BOSS DEFEATED')
         await page.locator('#boss-next').click()
@@ -350,6 +380,14 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
   }
   await expect(page.locator('#outcome')).toContainText('CAMPAIGN COMPLETE')
   const end = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
+  if (plus) {
+    expect(end.cp).toEqual(story)
+    expect(end.ng.finished).toBe(true)
+    expect(end.ng.cp.stage).toBe(10)
+    expect(end.growth.cycles).toBe(1)
+    expect(errors).toEqual([])
+    return
+  }
   expect(end.logs).toHaveLength(20)
   expect(end.gp).toBeGreaterThan(6100)
   expect(end.finished).toBe(true)
@@ -362,7 +400,7 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
   await page.getByText('메인 메뉴', { exact: true }).click()
   await expect(page.locator('#campaign-menu')).toBeVisible()
   expect(errors).toEqual([])
-})
+}
 test('all difficulties | timer fail, pause and checkpoint reconstruction', async ({ page }) => {
   await page.goto('/')
   for (const difficulty of ['EASY', 'NORMAL', 'HARD', 'NIGHTMARE']) {

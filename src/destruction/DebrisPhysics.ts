@@ -1,3 +1,4 @@
+import { collisionBox } from '../physics/CollisionBox'
 import * as C from 'cannon-es'
 import * as T from 'three'
 import { PhysicsObject } from '../objects/PhysicsObject'
@@ -25,7 +26,7 @@ export class DebrisPool {
     const scale = p.whole ? 0.992 : 0.91
     const s = o.model.scale.copy(p.size).multiplyScalar(scale)
     b.mass = p.mass
-    b.addShape(new C.Box(new C.Vec3(s.x * 0.5, s.y * 0.5, s.z * 0.5)))
+    b.addShape(collisionBox(new C.Vec3(s.x * 0.5, s.y * 0.5, s.z * 0.5)))
     b.updateMassProperties()
     o.spawn.set(p.center.x, p.center.y, p.center.z)
     o.maxSpeed = cfg.maxSpeed

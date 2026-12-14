@@ -2,6 +2,7 @@
 const { chromium } = require('playwright')
 const fs = require('node:fs')
 ;(async () => {
+  const highOnly = process.argv.includes('--high')
   const b = await chromium.launch({
     channel: 'chrome',
     args: ['--enable-unsafe-swiftshader', '--enable-precise-memory-info'],
@@ -15,15 +16,18 @@ const fs = require('node:fs')
       if (m.type() === 'error') console.error(m.text().slice(0, 300))
     })
     await p.goto('/')
-    for (const [mode, round, q] of [
-      ['battle', 1, 0],
-      ['battle', 1, 1],
-      ['battle', 1, 2],
-      ['rush', 1, 2],
-      ['endless', 29, 2],
-      ['rush', 5, 2],
-      ['endless', 49, 2],
-    ]) {
+    const scenarios = highOnly
+      ? Array.from({ length: 3 }, () => ['battle', 1, 2])
+      : [
+          ['battle', 1, 0],
+          ['battle', 1, 1],
+          ['battle', 1, 2],
+          ['rush', 1, 2],
+          ['endless', 29, 2],
+          ['rush', 5, 2],
+          ['endless', 49, 2],
+        ]
+    for (const [mode, round, q] of scenarios) {
       const target = await p.evaluate(
         async ([mode, round, q]) => {
           localStorage.setItem('gravity-shift.presentation.v1', JSON.stringify({ quality: q }))
@@ -129,7 +133,10 @@ const fs = require('node:fs')
       report.renderer = renderer
       report.samples.push({ mode, round, q, ...result })
       console.log(mode, round, q, result.fps, result.p99, result.peakAI, result.peakDebris, result.paused)
-      fs.writeFileSync('docs/visual/battle.json', JSON.stringify(report, null, 2) + '\n')
+      fs.writeFileSync(
+        highOnly ? 'docs/visual/high.json' : 'docs/visual/battle.json',
+        JSON.stringify(report, null, 2) + '\n',
+      )
     }
   } finally {
     await b.close()

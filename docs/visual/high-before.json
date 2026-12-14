@@ -1,0 +1,48 @@
+{
+  "chrome": "158.0.8127.108",
+  "samples": [
+    {
+      "mode": "battle",
+      "round": 1,
+      "q": 2,
+      "ready": 5091.9,
+      "frames": 488,
+      "fps": 40.545,
+      "ms": 24.664,
+      "p99": 239.6,
+      "calls": 210.113,
+      "physics": 1.28,
+      "ai": 0.354,
+      "peakParticles": 480,
+      "peakAI": 21,
+      "peakDebris": 250,
+      "voices": 16,
+      "heapPeak": 56.319,
+      "width": 1280,
+      "track": 2,
+      "paused": false
+    },
+    {
+      "mode": "battle",
+      "round": 1,
+      "q": 2,
+      "ready": 1572.9,
+      "frames": 538,
+      "fps": 44.752,
+      "ms": 22.345,
+      "p99": 215.4,
+      "calls": 219.394,
+      "physics": 1.851,
+      "ai": 0.341,
+      "peakParticles": 480,
+      "peakAI": 19,
+      "peakDebris": 250,
+      "voices": 16,
+      "heapPeak": 75.757,
+      "width": 1280,
+      "track": 2,
+      "paused": false
+    }
+  ],
+  "renderer": "ANGLE (AMD, AMD Radeon(TM) 880M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+}

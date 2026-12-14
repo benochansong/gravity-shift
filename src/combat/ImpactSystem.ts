@@ -5,6 +5,13 @@ import type { Game } from '../core/Game'
 import type { TargetingSystem } from './TargetingSystem'
 import { combatConfig as cfg, type Ability } from './CombatConfig'
 
+// Unique unordered pair for consecutive non-negative body IDs. Avoid creating
+// strings for every point of the same contact on every physics tick.
+export function contactPair(a: number, b: number) {
+  const hi = Math.max(a, b)
+  return (hi * (hi - 1)) / 2 + Math.min(a, b)
+}
+
 export type Source = {
   id: number
   root?: number
@@ -14,14 +21,14 @@ export type Source = {
   expires: number
   count: number
   total: number
-  pairs: Set<string>
+  pairs: Set<number>
 }
 const ranks = ['LIGHT', 'MEDIUM', 'HEAVY', 'CRITICAL', 'DEVASTATING']
 const chains = ['DOUBLE IMPACT', 'TRIPLE IMPACT', 'CHAIN REACTION', 'GRAVITY STORM', 'MASS DESTRUCTION']
 export class ImpactSystem {
   readonly sources = new Map<C.Body, Source>()
   private before = new Map<C.Body, C.Vec3>()
-  private active = new Set<string>()
+  private active = new Set<number>()
   private time = 0
   private sequence = 0
   private relative = new C.Vec3()
@@ -100,10 +107,10 @@ export class ImpactSystem {
     return this.relative.length()
   }
   resolve() {
-    const touching = new Set<string>()
+    const touching = new Set<number>()
     for (const { bi: a, bj: b, ni, ri, enabled } of this.g.physics.world.contacts) {
       if (!enabled || a === this.g.player.body || b === this.g.player.body) continue
-      const pair = a.id < b.id ? a.id + '-' + b.id : b.id + '-' + a.id
+      const pair = contactPair(a.id, b.id)
       if (touching.has(pair)) continue
       touching.add(pair)
       if (this.active.has(pair)) continue

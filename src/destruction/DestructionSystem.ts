@@ -3,7 +3,7 @@ import type { Body } from 'cannon-es'
 import type { Game } from '../core/Game'
 import type { DestructionCity } from '../levels/DestructionCity'
 import type { GravityField } from '../fields/GravityField'
-import type { Source } from '../combat/ImpactSystem'
+import { contactPair, type Source } from '../combat/ImpactSystem'
 import { config } from '../config/GameConfig'
 import { DestructibleObject as Node, damage, type Hit } from './DestructibleObject'
 import { StructuralIntegritySystem } from './StructuralIntegritySystem'
@@ -168,7 +168,7 @@ export class DestructionSystem {
       const fi = this.debris.fragments.get(bi),
         fj = this.debris.fragments.get(bj)
       if (!n && !fi && !fj) continue
-      const pair = Math.min(bi.id, bj.id) * 4294967296 + Math.max(bi.id, bj.id)
+      const pair = contactPair(bi.id, bj.id)
       if (touching.has(pair)) continue
       touching.add(pair)
       if (this.touching.has(pair)) continue

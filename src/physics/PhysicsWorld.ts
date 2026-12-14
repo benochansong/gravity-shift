@@ -1,3 +1,4 @@
+import { collisionBox } from './CollisionBox'
 import * as C from 'cannon-es'
 import * as T from 'three'
 import { GravitySystem } from './GravitySystem'
@@ -5,8 +6,40 @@ import { CollisionSystem } from './CollisionSystem'
 import { PhysicsObject } from '../objects/PhysicsObject'
 import { config } from '../config/GameConfig'
 
+// Cannon double-buffers contact flags. A pile of n fragments contacts only a
+// fraction of the n*(n-1)/2 potential pairs. Clear just the slots that were set.
+class ContactFlags extends C.ArrayCollisionMatrix {
+  private touched: number[] = []
+  override set(a: C.Body, b: C.Body, value: boolean) {
+    const hi = Math.max(a.index, b.index),
+      lo = Math.min(a.index, b.index)
+    // Same triangular layout as cannon-es ArrayCollisionMatrix.get.
+    const slot = ((hi * (hi + 1)) >> 1) + lo - 1
+    if (value && !this.matrix[slot]) this.touched.push(slot)
+    this.matrix[slot] = value ? 1 : 0
+  }
+  override reset() {
+    for (const i of this.touched) {
+      // Removing a body may have shrunk the array since the last contact.
+      if (i < this.matrix.length) this.matrix[i] = 0
+    }
+    this.touched.length = 0
+  }
+}
+
+class SimulationWorld extends C.World {
+  override collisionMatrix = new ContactFlags()
+  override collisionMatrixPrevious = new ContactFlags()
+
+  override getContactMaterial(a: C.Material, b: C.Material) {
+    // Avoid formatting a dictionary key for every contact when no material
+    // pairs are registered. Per-body friction/restitution still apply.
+    return this.contactmaterials.length ? super.getContactMaterial(a, b) : this.defaultContactMaterial
+  }
+}
+
 export class PhysicsWorld {
-  readonly world = new C.World({ allowSleep: true })
+  readonly world = new SimulationWorld({ allowSleep: true })
   readonly gravity = new GravitySystem(this.world)
   readonly collisions = new CollisionSystem()
   readonly objects: PhysicsObject[] = []
@@ -22,7 +55,7 @@ export class PhysicsWorld {
     const box = this.collisions.add(center, size)
     const body = new C.Body({
       position: new C.Vec3(center.x, center.y, center.z),
-      shape: new C.Box(new C.Vec3(size.x / 2, size.y / 2, size.z / 2)),
+      shape: collisionBox(new C.Vec3(size.x / 2, size.y / 2, size.z / 2)),
       material: new C.Material({ friction: 0.65, restitution: 0.42 }),
     })
     this.world.addBody(body)
