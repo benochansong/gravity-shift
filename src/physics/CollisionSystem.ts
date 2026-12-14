@@ -1,9 +1,9 @@
 import * as T from 'three'
-import type { Body, ContactEquation } from 'cannon-es'
+import type { Body } from 'cannon-es'
 import { directions } from '../config/GameConfig'
 
-const radius = .43
-export const offsets = [-.5, 0, .5]
+const radius = 0.43
+export const offsets = [-0.5, 0, 0.5]
 export const playerRadius = radius
 
 export class CollisionSystem {
@@ -14,30 +14,24 @@ export class CollisionSystem {
 
   private ramp?: T.Mesh
   private rampBox?: T.Box3
-  addRamp(mesh:T.Mesh) {
+  addRamp(mesh: T.Mesh) {
     mesh.updateMatrixWorld()
-    this.ramp=mesh
-    this.rampBox=new T.Box3().setFromObject(mesh).expandByScalar(.18)
+    this.ramp = mesh
+    this.rampBox = new T.Box3().setFromObject(mesh).expandByScalar(0.18)
   }
 
   add(center: T.Vector3, size: T.Vector3) {
     const box = new T.Box3().setFromCenterAndSize(center, size)
     this.solids.push(box)
-    this.cameraBoxes.push(box.clone().expandByScalar(.19))
-  }
-
-  grounded(player: Body, up: T.Vector3, contacts: ContactEquation[]) {
-    return contacts.some(({bi,bj,ni,enabled}) => {
-      const sign = bi === player ? -1 : bj === player ? 1 : 0
-      return enabled && sign * (ni.x*up.x + ni.y*up.y + ni.z*up.z) > .62
-    })
+    this.cameraBoxes.push(box.clone().expandByScalar(0.19))
   }
 
   // Reorient the compound collider without embedding a cap in a nearby wall.
   resolveTurn(body: Body, up: T.Vector3) {
     const center = new T.Vector3().copy(body.position)
-    const cap = new T.Vector3(), delta = new T.Vector3()
-    for (let pass=0; pass<4; pass++) {
+    const cap = new T.Vector3(),
+      delta = new T.Vector3()
+    for (let pass = 0; pass < 4; pass++) {
       for (const box of this.solids) {
         if (box.distanceToPoint(center) > 1) continue
         for (const offset of offsets) {
@@ -46,13 +40,13 @@ export class CollisionSystem {
           const length = delta.length()
           if (length >= radius) continue
           if (length < 1e-6) {
-            box.clampPoint(center,delta).sub(center).negate().normalize()
-            center.addScaledVector(delta, radius + Math.abs(offset) - box.distanceToPoint(center) + .001)
-          } else center.addScaledVector(delta, (radius - length + .001) / length)
+            box.clampPoint(center, delta).sub(center).negate().normalize()
+            center.addScaledVector(delta, radius + Math.abs(offset) - box.distanceToPoint(center) + 0.001)
+          } else center.addScaledVector(delta, (radius - length + 0.001) / length)
         }
       }
     }
-    body.position.set(center.x,center.y,center.z)
+    body.position.set(center.x, center.y, center.z)
     body.previousPosition.copy(body.position)
     body.aabbNeedsUpdate = true
   }
@@ -62,30 +56,35 @@ export class CollisionSystem {
     for (const box of this.cameraBoxes) {
       if (this.ray.intersectBox(box, this.point)) distance = Math.min(distance, origin.distanceTo(this.point))
     }
-    const ramp=this.rampBox
-    if(ramp && !ramp.containsPoint(origin) && this.ray.intersectBox(ramp,this.point)){
-      distance=Math.min(distance,origin.distanceTo(this.point))
+    const ramp = this.rampBox
+    if (ramp && !ramp.containsPoint(origin) && this.ray.intersectBox(ramp, this.point)) {
+      distance = Math.min(distance, origin.distanceTo(this.point))
     }
     return distance
   }
 
-  // All fixed colliders are axis-aligned. Select the closest entry face.
+  // Only axis-aligned surfaces are selectable. A slope may occlude them.
   aim(camera: T.PerspectiveCamera) {
     camera.getWorldDirection(this.ray.direction)
     this.ray.origin.copy(camera.position)
-    let nearest = Infinity, target = -1
+    let nearest = Infinity,
+      target = -1
     for (const box of this.solids) {
       const hit = this.ray.intersectBox(box, this.point)
       if (!hit) continue
       const d = camera.position.distanceToSquared(hit)
       if (d >= nearest) continue
       nearest = d
-      target = directions.findIndex(({vector}) => vector.some((v,i) =>
-        v !== 0 && Math.abs(hit.getComponent(i) - (v > 0 ? box.min : box.max).getComponent(i)) < .0001))
+      target = directions.findIndex(({ vector }) =>
+        vector.some(
+          (v, i) =>
+            v !== 0 && Math.abs(hit.getComponent(i) - (v > 0 ? box.min : box.max).getComponent(i)) < 0.0001,
+        ),
+      )
     }
-    if(this.ramp && this.ray.intersectBox(this.rampBox!,this.point)){
-      const hits=new T.Raycaster(this.ray.origin,this.ray.direction).intersectObject(this.ramp)
-      if(hits[0] && hits[0].distance**2<nearest)return -1
+    if (this.ramp && this.ray.intersectBox(this.rampBox!, this.point)) {
+      const hits = new T.Raycaster(this.ray.origin, this.ray.direction).intersectObject(this.ramp)
+      if (hits[0] && hits[0].distance ** 2 < nearest) return -1
     }
     return target
   }

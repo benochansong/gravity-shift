@@ -12,22 +12,26 @@ export class Player extends PhysicsObject {
   speed = 0
   constructor(private physics: PhysicsWorld) {
     const body = new C.Body({
-      mass:80, position:new C.Vec3(...config.spawn), fixedRotation:true,
-      linearDamping:0, allowSleep:false, material:new C.Material({friction:0,restitution:0}),
+      mass: 80,
+      position: new C.Vec3(...config.spawn),
+      fixedRotation: true,
+      linearDamping: 0,
+      allowSleep: false,
+      material: new C.Material({ friction: 0, restitution: 0 }),
     })
-    for (const h of offsets) body.addShape(new C.Sphere(playerRadius), new C.Vec3(0,h,0))
+    for (const h of offsets) body.addShape(new C.Sphere(playerRadius), new C.Vec3(0, h, 0))
     physics.world.addBody(body)
-    super(body,new T.Group())
+    super(body, new T.Group())
     this.model.add(this.suit)
   }
 
   align() {
     this.grounded = false
     const up = this.physics.gravity.up
-    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up)
-    this.body.quaternion.set(q.x,q.y,q.z,q.w)
+    const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), up)
+    this.body.quaternion.set(q.x, q.y, q.z, q.w)
     this.body.previousQuaternion.copy(this.body.quaternion)
-    this.physics.collisions.resolveTurn(this.body,up)
+    this.physics.collisions.resolveTurn(this.body, up)
   }
 
   override reset() {
@@ -36,8 +40,8 @@ export class Player extends PhysicsObject {
     this.speed = 0
   }
 
-  pose(heading:T.Quaternion,dt:number) {
+  pose(heading: T.Quaternion, dt: number) {
     this.suit.quaternion.copy(this.model.quaternion).invert().multiply(heading)
-    this.suit.animate(dt,this.speed,this.grounded)
+    this.suit.animate(dt, this.speed, this.grounded)
   }
 }

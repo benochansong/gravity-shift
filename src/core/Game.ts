@@ -1,4 +1,7 @@
 import { Renderer } from './Renderer'
+import { ContactShadows } from '../effects/ContactShadows'
+import { CombatLab } from '../levels/CombatLab'
+import { CombatSystem } from '../combat/CombatSystem'
 import { Vector3 } from 'three'
 import { Motion } from '../effects/Motion'
 import { ParkourLab } from '../levels/ParkourLab'
@@ -18,93 +21,134 @@ import { HUD, get } from '../ui/HUD'
 export class Game {
   readonly renderer = new Renderer()
   readonly physics = new PhysicsWorld()
-  readonly map=new URLSearchParams(location.search).get('map')
-  readonly lab=this.map==='parkour'?new ParkourLab(this.renderer.scene,this.physics):null
-  readonly arena=this.lab??new TestArena(this.renderer.scene,this.physics)
+  readonly map = new URLSearchParams(location.search).get('map')
+  readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
+  readonly combatLab = this.map === 'combat' ? new CombatLab(this.renderer.scene, this.physics) : null
+  readonly combat?: CombatSystem
+  readonly arena = this.lab ?? this.combatLab ?? new TestArena(this.renderer.scene, this.physics)
   readonly player = new Player(this.physics)
+  readonly shadows = new ContactShadows(this.physics, this.player)
   readonly view = new PlayerCamera()
   readonly controller = new PlayerController()
   readonly wave = new ShiftWave()
-  readonly motion=new Motion(this.player.suit)
-  readonly movementHUD:MovementHUD
-  private pos=new Vector3()
-  private wind=0
+  readonly motion = new Motion(this.player.suit)
+  readonly movementHUD: MovementHUD
+  private pos = new Vector3()
+  private wind = 0
   readonly sound = new ShiftSound()
-  readonly hud = new HUD(this.physics.gravity,this.physics.objects.length)
-  readonly input:InputManager
-  readonly loop = new GameLoop(()=>this.step(),(alpha,dt)=>this.draw(alpha,dt))
-  private listeners=new AbortController()
-  paused=false
-  target=-1
+  readonly hud = new HUD(this.physics.gravity, this.physics.objects.length)
+  readonly input: InputManager
+  readonly loop = new GameLoop(
+    () => this.step(),
+    (alpha, dt) => this.draw(alpha, dt),
+  )
+  private listeners = new AbortController()
+  paused = false
+  target = -1
 
   constructor() {
-    this.renderer.scene.add(this.player.model,this.wave,this.motion)
-    if(this.lab){
-      this.player.bounds={x:24,y:44,z:54}
-      const {x,y,z}=this.lab.spawn
-      this.player.spawn.set(x,y,z)
+    this.renderer.scene.add(this.player.model, this.wave, this.motion, this.shadows)
+    if (this.lab) {
+      this.player.bounds = { x: 24, y: 44, z: 54 }
+      const { x, y, z } = this.lab.spawn
+      this.player.spawn.set(x, y, z)
       this.player.reset()
     }
-    this.movementHUD=new MovementHUD(this,this.listeners.signal)
-    this.controller.onDashEnd=()=>this.wave.start(this.player.model,this.physics.gravity.up)
-    this.controller.onImpact=e=>{
-      const power=Math.min(1.5,e.speed/18)
+    if (this.combatLab) this.combat = new CombatSystem(this, this.listeners.signal)
+    this.movementHUD = new MovementHUD(this, this.listeners.signal)
+    this.controller.onDashEnd = () => this.wave.start(this.player.model, this.physics.gravity.up)
+    this.controller.onImpact = (e) => {
+      const power = Math.min(1.5, e.speed / 18)
       this.view.hit(power)
-      this.sound.tone(135,34,power*.12,.25)
-      this.wave.start(this.player.model,e.normal)
-      this.wave.position.copy(e.point).addScaledVector(e.normal,.08)
-      this.wave.scale.setScalar(Math.max(.13,power))
+      this.sound.tone(135, 34, power * 0.12, 0.25)
+      this.wave.start(this.player.model, e.normal)
+      this.wave.position.copy(e.point).addScaledVector(e.normal, 0.08)
+      this.wave.scale.setScalar(Math.max(0.13, power))
     }
-    this.input=new InputManager(this.renderer.gl.domElement,code=>this.handle(code),
-      (x,y)=>this.view.look(x,y),()=>!this.paused,()=>this.sound.unlock())
-    const options={signal:this.listeners.signal}
-    const resize=()=>this.renderer.resize(this.view.camera)
-    window.addEventListener('resize',()=>{
-      resize()
-      if(this.paused) this.draw(1,0)
-    },options)
+    this.input = new InputManager(
+      this.renderer.gl.domElement,
+      (code) => this.handle(code),
+      (x, y) => this.view.look(x, y),
+      () => !this.paused,
+      () => this.sound.unlock(),
+      !!this.combat,
+    )
+    const options = { signal: this.listeners.signal }
+    const resize = () => this.renderer.resize(this.view.camera)
+    window.addEventListener(
+      'resize',
+      () => {
+        resize()
+        if (this.paused) this.draw(1, 0)
+      },
+      options,
+    )
     resize()
-    document.addEventListener('visibilitychange',()=>{
-      if(document.hidden) this.pause(true)
-    },options)
-    const toggle=(id:string,change:(v:boolean)=>void)=>{
-      const input=get(id) as HTMLInputElement
-      input.addEventListener('change',()=>change(input.checked),options)
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) this.pause(true)
+      },
+      options,
+    )
+    const toggle = (id: string, change: (v: boolean) => void) => {
+      const input = get(id) as HTMLInputElement
+      input.addEventListener('change', () => change(input.checked), options)
       change(input.checked)
     }
-    toggle('smooth',v=>this.view.smooth=v)
-    toggle('shake',v=>this.view.shake=v)
-    toggle('sound',v=>this.sound.enabled=v)
-    toggle('stats',v=>get('debug').hidden=!v)
-    get('pause').addEventListener('click',()=>this.pause(true),options)
-    get('settings').addEventListener('click',()=>this.pause(true,true),options)
-    get('resume').addEventListener('click',()=>this.pause(false),options)
-    get('reset').addEventListener('click',()=>{this.reset();this.pause(false)},options)
-    this.hud.dialog.addEventListener('cancel',e=>{e.preventDefault();this.pause(false)},options)
-    this.draw(1,0)
+    toggle('smooth', (v) => (this.view.smooth = v))
+    toggle('shake', (v) => (this.view.shake = v))
+    toggle('sound', (v) => (this.sound.enabled = v))
+    toggle('stats', (v) => (get('debug').hidden = !v))
+    get('pause').addEventListener('click', () => this.pause(true), options)
+    get('settings').addEventListener('click', () => this.pause(true, true), options)
+    get('resume').addEventListener('click', () => this.pause(false), options)
+    get('reset').addEventListener(
+      'click',
+      () => {
+        this.reset()
+        this.pause(false)
+      },
+      options,
+    )
+    this.hud.dialog.addEventListener(
+      'cancel',
+      (e) => {
+        e.preventDefault()
+        this.pause(false)
+      },
+      options,
+    )
+    this.draw(1, 0)
     this.loop.start()
   }
 
-  private handle(code:string) {
-    if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1))-1)
-    if (code==='KeyQ') this.shift(this.target)
-    if (code==='KeyR') this.reset()
-    if (code==='KeyP'||code==='Escape') this.pause(!this.paused)
-    if(code==='KeyV')this.view.cycle()
-    if(code==='KeyT'&&this.lab)this.respawn()
-    if(code==='ShiftLeft'&&this.controller.dash(this.view,this.input.keys,this.physics.gravity.up))
-      this.sound.tone(840,58,.09,.32,'triangle')
-    if (code==='F2') get('stats').click()
+  private handle(code: string) {
+    if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1)) - 1)
+    if (code === 'KeyQ') this.shift(this.target)
+    if (code === 'KeyR') this.reset()
+    if (code === 'KeyP' || code === 'Escape') this.pause(!this.paused)
+    if (code === 'KeyV') this.view.cycle()
+    if (code === 'KeyT' && this.lab) this.respawn()
+    if (code === 'ShiftLeft' && this.controller.dash(this.view, this.input.keys, this.physics.gravity.up))
+      this.sound.tone(840, 58, 0.09, 0.32, 'triangle')
+    if (code === 'F2') get('stats').click()
+    if (code === 'KeyM') {
+      this.pause(true, true)
+      return
+    }
+    this.combat?.action(code)
   }
 
-  pause(value:boolean,settings=false) {
-    if (this.paused===value) return
-    this.paused=value
+  pause(value: boolean, settings = false) {
+    if (this.paused === value) return
+    this.paused = value
     this.input.clear()
     if (value) {
+      this.combat?.cancel()
       this.loop.stop()
       if (document.pointerLockElement) document.exitPointerLock()
-      this.hud.dialog.querySelector('h2')!.textContent=settings?'설정':'일시 정지'
+      this.hud.dialog.querySelector('h2')!.textContent = settings ? '설정' : '일시 정지'
       this.hud.dialog.showModal()
     } else {
       this.hud.dialog.close()
@@ -113,79 +157,94 @@ export class Game {
     }
   }
 
-  shift(index:number) {
-    const {gravity}=this.physics
-    if(this.controller.shiftDelay||this.controller.state.locked)return
-    const old=gravity.up.clone()
+  shift(index: number) {
+    const { gravity } = this.physics
+    if (this.controller.shiftDelay || this.controller.state.locked) return
+    const old = gravity.up.clone()
     if (!gravity.set(index)) return
     this.player.align()
     this.controller.shifted()
-    this.view.turn(old,gravity.up)
+    this.view.turn(old, gravity.up)
     this.wave.scale.setScalar(1)
     this.hud.direction()
-    this.wave.start(this.player.model,gravity.up)
+    this.wave.start(this.player.model, gravity.up)
     this.sound.play()
   }
 
-  respawn(){
+  respawn() {
+    this.combat?.cancel()
     this.input.clear()
     this.controller.reset()
-    this.controller.state.set('RESPAWN',.14)
+    this.controller.state.set('RESPAWN', 0.14)
     this.player.reset()
     this.view.reset()
-    const axis=this.lab?.gravity??0
+    const axis = this.lab?.gravity ?? 0
     this.physics.gravity.set(axis)
-    if(this.lab){
-      const {x,y,z}=this.lab.checkpoint
-      this.player.body.position.set(x,y,z)
+    if (this.lab) {
+      const { x, y, z } = this.lab.checkpoint
+      this.player.body.position.set(x, y, z)
     }
     this.player.align()
-    if(axis)this.view.turn(new Vector3(0,1,0),this.physics.gravity.up)
+    if (axis) this.view.turn(new Vector3(0, 1, 0), this.physics.gravity.up)
     this.hud.direction()
   }
 
   reset() {
     this.lab?.reset()
+    this.combat?.reset()
     this.controller.reset()
     this.input.clear()
     this.physics.gravity.set(0)
     this.player.reset()
-    this.physics.objects.forEach(o=>o.reset())
+    this.physics.objects.forEach((o) => o.reset())
     this.view.reset()
-    this.wave.visible=false
+    this.wave.visible = false
+    this.motion.reset()
+    this.player.suit.action = ''
+    this.player.suit.crouch = this.player.suit.strike = 0
     this.hud.direction()
-    this.draw(1,0)
+    this.draw(1, 0)
   }
 
   step() {
-    const {physics,player}=this
-    this.controller.move(player,physics.gravity.up,this.view.heading,this.input.keys,this.input.consumeJump())
+    const { physics, player } = this
+    this.controller.move(
+      player,
+      physics.gravity.up,
+      this.view.heading,
+      this.input.keys,
+      this.input.consumeJump(),
+    )
+    this.combat?.before()
     physics.step()
-    if (player.recover()||this.lab?.step(this.pos.copy(player.body.position),this.input.keys.size>0)){
+    this.combat?.after()
+    if (player.recover() || this.lab?.step(this.pos.copy(player.body.position), this.input.keys.size > 0)) {
       this.respawn()
       return
     }
-    this.controller.after(player,physics)
-    this.wind-=config.step
-    if(this.controller.surf && this.wind<=0) {
-      this.sound.tone(62+this.controller.speed*3,55,.04,.26,'triangle')
-      this.wind=.16
+    this.controller.after(player, physics)
+    this.wind -= config.step
+    if (this.controller.surf && this.wind <= 0) {
+      this.sound.tone(62 + this.controller.speed * 3, 55, 0.04, 0.26, 'triangle')
+      this.wind = 0.16
     }
   }
 
-  draw(alpha:number,dt:number) {
+  draw(alpha: number, dt: number) {
     this.player.sync(alpha)
-    this.player.pose(this.view.heading,dt)
-    for(const object of this.physics.objects) object.sync(alpha)
+    this.player.pose(this.view.heading, dt)
+    for (const object of this.physics.objects) object.sync(alpha)
+    this.shadows.update()
     this.arena.update(dt)
     this.wave.update(dt)
-    const c=this.controller
-    this.motion.update(this.player.model,dt,!!c.remaining,c.surf)
-    this.view.boost=c.remaining?10:c.surf?Math.min(7,c.speed*.23):0
-    this.target=this.view.update(this.player.model,this.physics.collisions,dt)
-    this.hud.update(this.target,this.player,dt)
-    this.movementHUD.update(this,dt)
-    this.renderer.gl.render(this.renderer.scene,this.view.camera)
+    const c = this.controller
+    this.motion.update(this.player.model, dt, !!c.remaining, c.surf)
+    this.view.boost = c.remaining ? 10 : c.surf ? Math.min(7, c.speed * 0.23) : 0
+    this.target = this.view.update(this.player.model, this.physics.collisions, dt)
+    this.hud.update(this.target, this.player, dt)
+    this.movementHUD.update(this, dt)
+    this.combat?.draw(dt)
+    this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 
   dispose() {
