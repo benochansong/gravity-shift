@@ -1,0 +1,77 @@
+name: Publish GRAVITY SHIFT V1.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gravity-shift-1.0.1.yml']
+
+permissions:
+  contents: read
+concurrency: gravity-shift-1-0-1
+env:
+  RELEASE_COMMIT: e387cd296c59ee258e7cbf94f8e1c2633cfca524
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  package:
+    if: github.repository == 'benochansong/gravity-shift'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.14.0'
+      - name: Rebuild and compare all 18 files with the browser-tested build
+        run: |
+          test "$(node -p "require('./package.json').version")" = 1.0.1
+          npm ci
+          npm run lint
+          npm run build
+          node tools/verify.cjs --release
+          cd dist
+          find . -type f -printf '%P\n' | LC_ALL=C sort | xargs sha256sum > ../files.sha256
+          echo '8d1bfec317d4f9b052cbe4a1288f9aa21adb3bc4f58d45eb0a9e3a74a05cbd62  ../files.sha256' | sha256sum -c -
+          zip -q -r ../gravity-shift-1.0.1.zip .
+          cd ..
+          unzip -tq gravity-shift-1.0.1.zip
+          sha256sum gravity-shift-1.0.1.zip > gravity-shift-1.0.1.zip.sha256
+          sed '1d; /^## V1\.0\.0$/,$d' RELEASE_NOTES.md > notes.md
+          grep -q 'gravity-shift-1.0.1.zip' notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v101
+          path: |
+            gravity-shift-1.0.1.zip
+            gravity-shift-1.0.1.zip.sha256
+            notes.md
+            files.sha256
+          retention-days: 3
+  release:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: v101
+      - name: Tag the verified commit and publish a stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c gravity-shift-1.0.1.zip.sha256
+          if ! gh api "repos/$GH_REPO/git/ref/tags/V1.0.1" --silent 2>/dev/null; then
+            gh api "repos/$GH_REPO/git/refs" -f ref=refs/tags/V1.0.1 -f sha="$RELEASE_COMMIT"
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/V1.0.1" --jq .sha)" = "$RELEASE_COMMIT"
+          if ! gh release view V1.0.1 > /dev/null 2>&1; then
+            gh release create V1.0.1 --verify-tag --latest --title "GRAVITY SHIFT — 중력의 반역자 V1.0.1" \
+              --notes-file notes.md gravity-shift-1.0.1.zip gravity-shift-1.0.1.zip.sha256
+          fi
+          test "$(gh release view V1.0.1 --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh release download V1.0.1 -p 'gravity-shift-1.0.1.zip*' -D published
+          (cd published && sha256sum -c gravity-shift-1.0.1.zip.sha256)
+          unzip -q published/gravity-shift-1.0.1.zip -d extracted
+          (cd extracted && sha256sum -c ../files.sha256)
