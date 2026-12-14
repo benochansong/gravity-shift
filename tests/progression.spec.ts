@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fresh, key, decode, checkpoint } from '../src/campaign/CampaignSaveSystem'
-import { all, start, wave, project, merge, plusReady, type Trial } from '../src/progression/Modes'
+import { all, rush, start, wave, project, merge, plusReady, type Trial } from '../src/progression/Modes'
 import {
   profile,
   log,
@@ -188,37 +188,58 @@ test('progression E | master triggers, persistent cooldowns, impact and guard', 
   })
   expect(result).toEqual([[1, 37, 2, true], 1, true, true, true])
 })
-test('progression I | five boss rush handoffs, recovery, single result, replay protection', async ({
-  page,
-}) => {
-  test.setTimeout(200000)
-  await enter(page, start('rush', 0))
-  for (let n = 1; n <= 5; n++) {
-    await page.waitForFunction((n) => window.game?.trial?.round === n, n)
-    const out = await page.evaluate(() => {
-      const g = window.game,
-        b = g.boss!,
-        m = g.enemies!,
-        c = g.campaign!
-      g.loop.stop()
-      g.step()
-      m.damage.health = 45
-      g.advanced!.gauge.value = 47
-      b.hit(b.model.core, 1e6, 'fixture', true)
-      for (let i = 0; i < 1800 && !c.frozen; i++) g.step()
-      return [b.spec.id, g.trial!.hp, c.panel.innerText, c.warning.innerText, g.trial!.splits.length]
-    })
-    console.log('rush', out)
-    expect(out[4]).toBe(n)
-    if (n < 5) {
-      expect(out[1]).toBeGreaterThanOrEqual(70)
-      await page.locator('#outcome button').click()
-    }
-  }
-  const d = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
-  expect(d.bossRecords).toEqual({})
-  expect(d.cp.stage).toBe(7)
-  expect(d.growth.stats.rush).toBe(1)
-  await page.reload()
-  await expect(page.locator('#campaign-menu')).toBeVisible()
-})
+for (const [index, mode] of rush.entries())
+  test(
+    'progression I | five boss rush handoffs, recovery, single result, replay protection · ' + mode,
+    async ({ page }) => {
+      test.setTimeout(200000)
+      await enter(page, start('rush', index))
+      for (let n = 1; n <= 5; n++) {
+        await page.waitForFunction((n) => window.game?.trial?.round === n, n)
+        const out = await page.evaluate(() => {
+          const g = window.game,
+            b = g.boss!,
+            m = g.enemies!,
+            c = g.campaign!
+          g.loop.stop()
+          g.step()
+          m.damage.health = 45
+          g.advanced!.gauge.value = 47
+          b.hit(b.model.core, 1e6, 'fixture', true)
+          for (let i = 0; i < 1800 && !c.frozen; i++) g.step()
+          return {
+            id: b.spec.id,
+            hp: g.trial!.hp,
+            current: m.damage.health,
+            maximum: g.upgrades.hp,
+            warning: c.warning.innerText,
+            splits: g.trial!.splits.length,
+          }
+        })
+        console.log('rush', out)
+        expect(out.splits).toBe(n)
+        expect(out.warning).toBe('')
+        if (n < 5) {
+          // Pickups during the defeat sequence can heal before the round bonus.
+          const bonus = Math.ceil(out.maximum * (index === 2 ? 0.1 : 0.25))
+          expect(out.hp).toBe(Math.min(out.maximum, out.current + bonus))
+          expect(out.hp).toBeGreaterThanOrEqual(index === 2 ? 55 : 70)
+          await page.locator('#outcome button').click()
+        }
+      }
+      const d = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
+      expect(d.bossRecords).toEqual({})
+      expect(d.cp.stage).toBe(7)
+      expect(d.growth.stats.rush).toBe(1)
+      const category = [
+        'rush',
+        mode,
+        index === 2 ? 'NIGHTMARE' : 'NORMAL',
+        index === 1 ? 'BASE' : 'TRAINED',
+      ].join(' / ')
+      expect(d.growth.best[category].splits).toHaveLength(5)
+      expect(d.growth.best[category].time).toBeGreaterThan(0)
+      await page.reload()
+      await expect(page.locator('#campaign-menu')).toBeVisible()
+    },
+  )

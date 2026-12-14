@@ -8,6 +8,24 @@ import './campaign/campaign.css'
 import './presentation/display.css'
 import './ui/interface.css'
 document.getElementById('boot')?.remove()
+let active: Game | undefined
+document.addEventListener(
+  'webglcontextlost',
+  (event) => {
+    event.preventDefault()
+    if (document.querySelector('#context-lost')) return
+    active?.pause(true)
+    const panel = document.createElement('dialog')
+    panel.id = 'context-lost'
+    panel.innerHTML =
+      '<h2>그래픽 연결이 끊겼습니다</h2><p>마지막 저장 지점부터 다시 시작할 수 있습니다. 문제가 반복되면 하드웨어 가속을 확인하세요.</p><button>새로고침</button> <a href="./">메뉴</a>'
+    panel.oncancel = (e) => e.preventDefault()
+    panel.querySelector('button')!.onclick = () => location.reload()
+    document.body.append(panel)
+    panel.showModal()
+  },
+  true,
+)
 const map = new URLSearchParams(location.search).get('map')
 if (!map || map === 'menu') menu()
 else {
@@ -39,6 +57,7 @@ else {
     document.body.append(loader)
     try {
       const game = new Game()
+      active = game
       loader.remove()
       if (map === 'combat' && new URLSearchParams(location.search).get('zone') === 'F') game.combat?.select(5)
       if (import.meta.env.DEV) Object.assign(window, { game })
@@ -52,7 +71,7 @@ else {
       )
     } catch (e) {
       loader.innerHTML =
-        '<h2>실행 오류 · WebGL과 저장소를 확인하세요</h2><button>다시 시도</button>　<a href="/">메뉴</a>'
+        '<h2>실행 오류 · WebGL과 저장소를 확인하세요</h2><button>다시 시도</button>　<a href="./">메뉴</a>'
       loader.querySelector('button')!.onclick = () => location.reload()
       console.error(e)
     }

@@ -498,7 +498,7 @@ export class CampaignManager {
       stageName(this.s.stage.id) +
       '　' +
       mapped(this.objective.label) +
-      '</p><button>R　체크포인트로 복귀</button><button id="help-fail">설정 · 난이도</button><a href="/">메인 메뉴</a><details><summary>HOW TO PLAY</summary>' +
+      '</p><button>R　체크포인트로 복귀</button><button id="help-fail">설정 · 난이도</button><a href="./">메인 메뉴</a><details><summary>HOW TO PLAY</summary>' +
       guide() +
       '</details>'
     byId('help-fail').onclick = () => this.g.pause(true, true)
@@ -588,7 +588,7 @@ export class CampaignManager {
       next()
       return
     }
-    this.panel.innerHTML = '<h2>진행 저장 실패</h2><button>저장 다시 시도</button><a href="/">메뉴로</a>'
+    this.panel.innerHTML = '<h2>진행 저장 실패</h2><button>저장 다시 시도</button><a href="./">메뉴로</a>'
     this.panel.querySelector('button')!.onclick = () => this.commit(next)
   }
   private bossReport() {
@@ -629,7 +629,7 @@ export class CampaignManager {
         ? '<button>다시 실험</button>'
         : '<a id="boss-next" href="?map=' + this.g.map + '">탈출 시작 →</a>') +
       this.session.report() +
-      '<a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
+      '<a href="./#upgrade">강화실</a><a href="./">메인 메뉴</a>'
     if (b.lab) this.panel.querySelector('button')!.onclick = () => location.reload()
   }
   private report(r: ReturnType<typeof result>, t: Stats) {
@@ -711,7 +711,7 @@ export class CampaignManager {
           '　 /　 스테이지 재도전 가능</p>'
         : '<a href="?map=' + this.g.map + '">다음 스테이지 →</a>') +
       this.session.report() +
-      '<a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
+      '<a href="./#upgrade">강화실</a><a href="./">메인 메뉴</a>'
   }
   draw() {
     this.session.draw()

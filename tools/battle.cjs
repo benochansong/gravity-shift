@@ -2,6 +2,8 @@
 const { chromium } = require('playwright')
 const fs = require('node:fs')
 ;(async () => {
+  const release = process.argv.includes('--release')
+  if (release) fs.mkdirSync('docs/release', { recursive: true })
   const profile = process.argv.includes('--stages')
   const hd = process.argv.includes('--1080')
   const quality = process.argv.includes('--quality')
@@ -25,8 +27,9 @@ const fs = require('node:fs')
           [1, 0, 2],
           [2, 2, 2],
           [4, 2, 2],
-          [7, 2, 2],
-          [9, 3, 2],
+          [6, 1, 2],
+          [7, 3, 2],
+          [9, 2, 2],
           [10, 3, 2],
         ]
       : highOnly || hd
@@ -69,7 +72,7 @@ const fs = require('node:fs')
       await p.goto(target)
       await p.keyboard.press('w')
       const stats = await p.evaluate(
-        async ([mode, q]) => {
+        async ([mode, q, releaseMetrics]) => {
           const g = window.game,
             m = g.enemies,
             p = g.presentation,
@@ -100,6 +103,8 @@ const fs = require('node:fs')
           if (stages) {
             if (g.stage.stage.id !== mode) throw Error('stage')
             g.campaign.skip()
+          }
+          if (stages || releaseMetrics) {
             for (const [obj, key, label] of [
               [g.fields, 'before', 'fields'],
               [g.flight, 'update', 'flightHUD'],
@@ -132,8 +137,8 @@ const fs = require('node:fs')
             voices = 0
           const now = () => performance.now()
           await new Promise((r) => setTimeout(r, 1100))
+          for (const k in parts) parts[k] = 0
           if (stages) {
-            for (const k in parts) parts[k] = 0
             if ([1, 4].includes(mode)) g.input.keys.add('KeyW')
             if (mode === 4) g.shift(1)
             if (mode === 9) {
@@ -154,14 +159,16 @@ const fs = require('node:fs')
               )
           }
           const start = (last = now())
-          let phase = 0
-          while (last - start < (stages ? 4800 : 12000)) {
+          let phase = 0,
+            holeFrames = 0,
+            collapseFrames = 0
+          while (last - start < (mode === 6 ? 15500 : stages ? 4800 : 12000)) {
             await new Promise(requestAnimationFrame)
             const t = now()
             times.push(t - last)
             last = t
-            if (stages) {
-              if (t - start > 1900) g.input.keys.clear()
+            if (stages || releaseMetrics) {
+              if (stages && t - start > 1900) g.input.keys.clear()
               triangles += pipe.triangles
               shots = Math.max(shots, m.combat.count)
               bodies = Math.max(bodies, g.physics.world.bodies.length)
@@ -176,6 +183,8 @@ const fs = require('node:fs')
                 lights = Math.max(lights, l)
               }
             }
+            if (g.advanced?.hole.running) holeFrames++
+            if (g.advanced?.collapse.running) collapseFrames++
             draw += pipe.calls
             physics += m.physicsMs
             ai += m.aiMs
@@ -200,8 +209,12 @@ const fs = require('node:fs')
           times.sort((a, b) => a - b)
           for (const k in parts) parts[k] /= frames
           const summary = {
-            ...(stages ? { ...parts, lights, meshes, shots, bodies, triangles: triangles / frames } : {}),
+            ...(stages || releaseMetrics
+              ? { ...parts, lights, meshes, shots, bodies, triangles: triangles / frames }
+              : {}),
             renderer,
+            holeFrames,
+            collapseFrames,
             ready,
             frames,
             fps: (1000 * frames) / (last - start),
@@ -223,20 +236,24 @@ const fs = require('node:fs')
             Object.entries(summary).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v]),
           )
         },
-        [mode, q],
+        [mode, q, release],
       )
       const { renderer, ...result } = stats
       report.renderer = renderer
       report.samples.push({ mode, round, q, ...result })
       console.log(mode, round, q, result.fps, result.p99, result.peakAI, result.peakDebris, result.paused)
       fs.writeFileSync(
-        hd ? 'docs/quality/medium1080.json' : profile
-          ? 'docs/quality/stages.json'
-          : quality
-            ? 'docs/quality/after.json'
-            : highOnly
-              ? 'docs/visual/high.json'
-              : 'docs/visual/battle.json',
+        release
+          ? 'docs/release/' + (hd ? 'medium1080' : profile ? 'stages' : 'battle') + '.json'
+          : hd
+            ? 'docs/quality/medium1080.json'
+            : profile
+              ? 'docs/quality/stages.json'
+              : quality
+                ? 'docs/quality/after.json'
+                : highOnly
+                  ? 'docs/visual/high.json'
+                  : 'docs/visual/battle.json',
         JSON.stringify(report, null, 2) + '\n',
       )
     }

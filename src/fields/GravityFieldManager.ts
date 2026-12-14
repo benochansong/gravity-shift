@@ -193,10 +193,10 @@ export class GravityFieldManager {
     return f
   }
   releaseOwner(b: Body) {
-    for (const f of [...this.fields]) if (f.hostile && f.owner === b.id) this.remove(f)
+    for (const f of this.fields.slice()) if (f.hostile && f.owner === b.id) this.remove(f)
   }
   clearPlayerFields() {
-    for (const f of [...this.fields]) if (!f.hostile) this.remove(f)
+    for (const f of this.fields.slice()) if (!f.hostile) this.remove(f)
     this.cancel()
   }
   private remove(f: GravityField) {

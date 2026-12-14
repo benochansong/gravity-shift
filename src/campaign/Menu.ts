@@ -1,3 +1,4 @@
+import { version } from '../../package.json'
 import { guide, preferences, applyOptions } from '../ui/Preferences'
 import { tr } from '../input/Bindings'
 import { decode } from './CampaignSaveSystem'
@@ -20,19 +21,52 @@ export function menu() {
     d = read()
   } catch {
     root.innerHTML =
-      '<h2>저장본을 열 수 없습니다</h2><p>저장소 권한을 확인하고 다시 시도하세요. 복구를 선택하면 기존 데이터를 별도로 보관하고 최근 정상본으로 복구합니다. 정상본이 없으면 새로 시작합니다.</p><button>백업 후 복구</button> <a href="?map=chamber">실험실</a>'
-    root.querySelector('button')!.onclick = () => {
-      try {
-        localStorage.setItem(key + '.backup.' + Date.now(), localStorage.getItem(key) || '')
-        const previous = localStorage.getItem(key + '.previous')
-        if (previous) {
-          decode(previous)
-          localStorage.setItem(key, previous)
-        } else localStorage.removeItem(key)
+      '<h2>저장본을 열 수 없습니다</h2><p>저장소 권한을 확인하고 다시 시도하세요. 복구를 선택하면 기존 데이터를 별도로 보관하고 최근 정상본으로 복구합니다. 정상본이 없으면 JSON 파일을 선택하거나 백업 후 새 게임을 시작하세요.</p><button>백업 후 복구</button> <label>파일로 복구 <input type="file" accept=".json"></label> <a href="?map=chamber">실험실</a>'
+    try {
+      const original = localStorage.getItem(key)
+      const recover = (replacement: string | null) => {
+        if (localStorage.getItem(key) !== original) throw Error()
+        localStorage.setItem(key + '.backup.' + Date.now(), original ?? '')
+        if (replacement !== null) localStorage.setItem(key, replacement)
+        else localStorage.removeItem(key)
         location.reload()
-      } catch {
-        alert('백업에 실패해 초기화하지 않았습니다.')
       }
+      root.querySelector('button')!.onclick = () => {
+        try {
+          let previous = localStorage.getItem(key + '.previous')
+          if (previous !== null) {
+            try {
+              decode(previous)
+            } catch {
+              previous = null
+            }
+          }
+          if (
+            previous !== null ||
+            confirm('정상 백업이 없습니다. 현재 데이터를 별도 보관하고 새로 시작할까요?')
+          )
+            recover(previous)
+        } catch {
+          alert('백업 실패 또는 다른 창의 변경으로 복구하지 않았습니다.')
+        }
+      }
+      const input = root.querySelector('input')!
+      input.onchange = async () => {
+        try {
+          const file = input.files?.[0]
+          if (!file || file.size > 3000000) throw Error()
+          const loaded = decode(await file.text())
+          loaded.run = null
+          if (confirm('현재 데이터를 백업하고 파일로 복구할까요?')) recover(JSON.stringify(loaded))
+        } catch {
+          alert('파일 또는 저장소 오류로 복구하지 않았습니다.')
+        } finally {
+          input.value = ''
+        }
+      }
+    } catch {
+      root.querySelector('button')!.textContent = '저장소 권한 확인 후 새로고침'
+      root.querySelector('button')!.onclick = () => location.reload()
     }
     return
   }
@@ -98,7 +132,7 @@ export function menu() {
           s.id +
           '" ' +
           (locked ? 'disabled' : '') +
-          ' style="background-image:linear-gradient(90deg,#040c19f7,#09132677),url(/sector' +
+          ' style="background-image:linear-gradient(90deg,#040c19f7,#09132677),url(./sector' +
           s.id +
           '.jpg)"><small>' +
           stageName(s.id) +
@@ -172,13 +206,19 @@ export function menu() {
       '<label>캠페인 난이도　<select>' +
         levels.map((x) => '<option ' + (x === level ? 'selected' : '') + '>' + x + '</option>').join('') +
         '</select></label><p>게임에서 M을 누르면 그래픽, 음향과 카메라를 변경할 수 있습니다.</p>',
-      '<h2>GRAVITY SHIFT</h2><p>중력의 반역자　/　2187</p><p>Three.js · cannon-es · Web Audio · TypeScript</p><p>절차식 모델과 게임 엔진 연출로 제작한 싱글 플레이 캠페인</p>',
+      '<h2>GRAVITY SHIFT</h2><p>중력의 반역자　/　2187</p><p>Three.js · cannon-es · Web Audio · TypeScript</p><p>절차식 모델과 게임 엔진 연출로 제작한 싱글 플레이 캠페인</p>' +
+        (import.meta.env.PROD ? '<a href="./THIRD_PARTY_NOTICES.txt">오픈소스 고지</a>' : '') +
+        '',
     ]
     root.innerHTML =
       '<div class="menu-copy"><small>ORBITAL ARCHIVE　 /　 2187　　 CH. ' +
       ((d?.open ?? 1) > 5 ? '02' : '01') +
       '</small><h1>GRAVITY <em>SHIFT</em></h1><p>중력의 반역자　　' +
-      level +
+      (i < 0 && tab === 0
+        ? '<select id="difficulty" aria-label="캠페인 난이도">' +
+          levels.map((x) => '<option ' + (x === level ? 'selected' : '') + '>' + x + '</option>').join('') +
+          '</select>'
+        : level) +
       '　 /　' +
       (d?.gp ?? 0) +
       ' GP　 /　 LV ' +
@@ -245,7 +285,9 @@ export function menu() {
                 '</section>',
             )
             .join('') +
-          '</div></div><div class="build-info">PC　 /　 V 0.1.0　 ·　 BUILD 14　　 ↑ ↓　 /　 ENTER　 /　 ESC</div>'
+          '</div></div><div class="build-info">PC　 /　 V ' +
+          version +
+          '　　 ↑ ↓　 /　 ENTER　 /　 ESC</div>'
         : '<div class="sub-menu"><button id="back">← MENU</button><h2>' +
           commands[i] +
           '</h2>' +
@@ -261,7 +303,8 @@ export function menu() {
         }),
     )
     if (i === 19) root.querySelector('.sub-menu')!.insertAdjacentHTML('beforeend', guide())
-    if (i >= 8 || i === 6) dashboard(root, d ?? fresh(), i, store, open)
+    const panelData = d ?? fresh()
+    if (i >= 8 || i === 6) dashboard(root, panelData, i, store, open)
     root.querySelectorAll<HTMLButtonElement>('[data-cmd]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -302,7 +345,7 @@ export function menu() {
     )
     const back = root.querySelector<HTMLButtonElement>('#back')
     if (back) back.onclick = () => open()
-    const select = root.querySelector('select')
+    const select = i === 6 || i < 0 ? root.querySelector('select') : null
     if (i === 6) {
       const host = document.createElement('div')
       root.querySelector('.sub-menu')!.append(host)
@@ -311,10 +354,13 @@ export function menu() {
     if (select)
       select.onchange = () => {
         level = select.value
+        if (!d) panelData.difficulty = level
         if (d) {
           const next = structuredClone(d)
           next.difficulty = level
-          if (!store(next)) {
+          if (store(next)) {
+            panelData.difficulty = level
+          } else {
             level = d.difficulty
             select.value = level
           }
@@ -323,7 +369,7 @@ export function menu() {
   }
   open(location.hash === '#upgrade' ? 12 : -1)
   window.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented) return
+    if (e.defaultPrevented || (e.target instanceof HTMLSelectElement && e.key !== 'Escape')) return
     if (e.key === 'Escape') open()
     if (
       root.querySelector('.flight') &&

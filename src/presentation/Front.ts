@@ -17,6 +17,11 @@ export function front(root: HTMLElement) {
   try {
     renderer = new T.WebGLRenderer({ alpha: true, antialias: true })
   } catch {
+    const warning = document.createElement('div')
+    warning.role = 'alert'
+    warning.style.cssText = 'position:fixed;top:0;left:0;background:#291725;color:white;padding:8px;z-index:99'
+    warning.textContent = 'WebGL 2를 사용할 수 없습니다. 브라우저의 그래픽 가속을 확인하세요. 설정에서 저장본 내보내기는 가능합니다.'
+    document.body.append(warning)
     return
   }
   const camera = new T.PerspectiveCamera(42, 1, 0.1, 100)
@@ -87,6 +92,10 @@ export function front(root: HTMLElement) {
     stars.rotation.z = t * 0.004
     renderer.render(scene, camera)
   }
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(id)
+    audio.silence()
+  })
   frame(0)
   window.addEventListener('pagehide', (e) => {
     audio.silence()

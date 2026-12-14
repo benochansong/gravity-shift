@@ -1,3 +1,4 @@
+import { version } from '../../package.json'
 import type { Game } from '../core/Game'
 import {
   actions,
@@ -106,7 +107,9 @@ export function preferences(host: HTMLElement, game?: Game) {
   let listening = ''
   const render = () => {
     panel.innerHTML =
-      '<details open><summary>GAMEPLAY</summary>' +
+      '<small>GRAVITY SHIFT　 /　 V ' +
+      version +
+      '</small><details open><summary>GAMEPLAY</summary>' +
       row('language', '언어 · UI|Language · partial', 0, 1, 1, ['한국어', 'English · partial']) +
       row('hud', 'HUD', 0, 3, 1, modes) +
       row('simple', '간편 안내 · 끄면 EXPERT|Simple guidance · off for Expert') +

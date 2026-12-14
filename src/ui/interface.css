@@ -11,6 +11,24 @@ body {
   --copy: calc(var(--text-scale, 1) * 14px);
   --caption: 17px;
 }
+#difficulty {
+  font: inherit;
+  color: var(--ion);
+  background: #081329;
+  border: 1px solid var(--line);
+  padding: 0.25em 0.6em;
+  cursor: pointer;
+}
+#context-lost {
+  max-width: min(480px, 90vw);
+  background: #081329;
+  color: white;
+  padding: 2rem;
+  border: 1px solid var(--ion);
+}
+#context-lost a {
+  color: var(--ion);
+}
 :focus-visible {
   outline: 3px solid #ffda83 !important;
   outline-offset: 2px;

@@ -1,12 +1,14 @@
 {
   "name": "gravity-shift",
-  "version": "0.1.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
+    "lint": "oxlint src --deny-warnings",
+    "test:release": "node tools/release.cjs",
     "test": "playwright test"
   },
   "type": "module",
@@ -17,6 +19,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "@types/three": "^0.187.0",
+    "oxlint": "1.97.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }

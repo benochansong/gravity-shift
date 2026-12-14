@@ -459,6 +459,6 @@ export class Game {
     this.presentation.dispose()
     this.sound.dispose()
     this.renderer.dispose()
-    for (const b of [...this.physics.world.bodies]) this.physics.world.removeBody(b)
+    for (const b of this.physics.world.bodies.slice()) this.physics.world.removeBody(b)
   }
 }

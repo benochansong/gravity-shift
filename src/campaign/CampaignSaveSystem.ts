@@ -77,12 +77,11 @@ export function read(): CampaignProgress | null {
 }
 export function decode(raw: string): CampaignProgress {
   const d = JSON.parse(raw, (k, v) => {
-      if (['__proto__', 'constructor', 'prototype'].includes(k)) throw Error('Invalid key')
-      return v
-    }) as CampaignProgress,
-    c = d.cp,
-    s = stages[c.stage - 1]
+    if (['__proto__', 'constructor', 'prototype'].includes(k)) throw Error('Invalid key')
+    return v
+  }) as CampaignProgress
   if (d.version === 1) {
+    const c = d.cp
     const prior = { ...d }
     Object.assign(d, fresh(), prior, { version: 2 })
     d.cp = { ...checkpoint(c.stage, c.zone), ...c }
@@ -102,6 +101,8 @@ export function decode(raw: string): CampaignProgress {
     d.eligibility = { ...fresh().eligibility }
     d.version = 3
   }
+  const c = d.cp,
+    s = stages[c.stage - 1]
   if (d.run) {
     d.run.impact ??= 0
     d.run.environment ??= 0
@@ -118,8 +119,21 @@ export function decode(raw: string): CampaignProgress {
     d.run = null
     d.version = 4
   }
+  const list = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string')
   if (
     d.version !== 4 ||
+    ![d.elite, d.bosses, d.seen, c.completed, c.broken, c.devices, ...Object.values(d.milestones)].every(
+      list,
+    ) ||
+    Object.values(d.settings).some((v) => typeof v !== 'boolean' && typeof v !== 'string') ||
+    typeof c.replay !== 'boolean' ||
+    typeof c.stats.clean !== 'boolean' ||
+    typeof d.endingSeen !== 'boolean' ||
+    typeof d.previewClear !== 'boolean' ||
+    Object.keys(fresh().eligibility).some(
+      (k) => typeof d.eligibility[k as keyof typeof d.eligibility] !== 'boolean',
+    ) ||
+    (d.ng && Object.keys(d.ng).some((k) => !['open', 'cp', 'seen', 'finished'].includes(k))) ||
     !valid(d) ||
     (d.run !== null && !validRun(d.run)) ||
     (d.ng !== null &&
@@ -141,6 +155,24 @@ export function decode(raw: string): CampaignProgress {
       (r) =>
         !r ||
         !r.best ||
+        Array.isArray(r.best) ||
+        typeof r.best !== 'object' ||
+        ![r.combo, r.style, r.broken].every(Number.isFinite) ||
+        Object.entries(r.best).some(
+          ([mode, v]) =>
+            !levels.includes(mode) ||
+            ![
+              v.seconds,
+              v.taken,
+              v.combo,
+              v.style,
+              v.broken,
+              v.blocks,
+              v.dodges,
+              v.ultimate,
+              v.special,
+            ].every(Number.isFinite),
+        ) ||
         !Number.isSafeInteger(r.kills) ||
         !Number.isFinite(r.fastest) ||
         typeof r.paid !== 'boolean',
@@ -202,6 +234,7 @@ export function decode(raw: string): CampaignProgress {
       (r) =>
         !r ||
         !Array.isArray(r.bonus) ||
+        r.bonus.some((x) => typeof x !== 'boolean') ||
         !balance.ranks[r.grade] ||
         ![r.time, r.grade, r.score].every(Number.isFinite),
     )
@@ -214,6 +247,7 @@ export function save(d: CampaignProgress) {
   try {
     const prior = localStorage.getItem(key)
     const next = JSON.stringify(d)
+    decode(next)
     if (prior === next) return true
     if (prior) {
       decode(prior)

@@ -37,7 +37,7 @@ export function visualLab(g: Game, signal: AbortSignal) {
           '<a class="' + (zone === z ? 'selected' : '') + '" href="?map=visual&zone=' + z + '">' + z + '</a>',
       )
       .join('') +
-    '<a href="/">MENU</a></div>'
+    '<a href="./">MENU</a></div>'
   const select = (items: string[], change: (n: number) => void, initial = 0) => {
     const s = document.createElement('select')
     for (const item of items) s.add(new Option(item))

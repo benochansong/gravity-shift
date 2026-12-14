@@ -390,14 +390,14 @@ export class Arena {
       Math.floor(r.gauge) +
       '</p>' +
       c.session.report() +
-      '<button>다음 전투 →</button><a href="/">종료</a>'
+      '<button>다음 전투 →</button><a href="./">종료</a>'
     c.panel.querySelector('button')!.onclick = launch
   }
   private launch(r: Trial) {
     this.c.s.data.run = r
     if (this.c.persist()) location.replace('?map=run&ticket=' + r.token)
     else {
-      this.c.panel.innerHTML = '<button>저장 다시 시도</button><a href="/">메뉴</a>'
+      this.c.panel.innerHTML = '<button>저장 다시 시도</button><a href="./">메뉴</a>'
       this.c.panel.querySelector('button')!.onclick = () => this.launch(r)
     }
   }
@@ -533,7 +533,7 @@ export class Arena {
       r.environment +
       '</p>' +
       (ok ? '<strong>+' + r.gp + ' GP　+' + r.xp + ' XP</strong>' + c.session.report() : '') +
-      '<button>재도전</button><a href="/#upgrade">강화실</a><a href="/">메인 메뉴</a>'
+      '<button>재도전</button><a href="./#upgrade">강화실</a><a href="./">메인 메뉴</a>'
     c.panel.querySelector('button')!.onclick = () => this.retry()
   }
   draw() {

@@ -147,7 +147,7 @@ export function hints(s: string) {
     /WASD|잡고 좌클릭|좌클릭 길게|좌클릭|우클릭|[EC] 길게|Shift|Ctrl|Space|SPACE|1[–~]6|\b[QBZXFELCVP]\b/g,
     (t) => {
       if (t === 'WASD') return [...t].map((x) => keyName('Key' + x)).join('')
-      if (/^1/.test(t))
+      if (t.startsWith('1'))
         return [1, 2, 3, 4, 5, 6].every((i) => binding('Digit' + i) === 'Digit' + i)
           ? t
           : [1, 2, 3, 4, 5, 6].map((i) => keyName('Digit' + i)).join('/')

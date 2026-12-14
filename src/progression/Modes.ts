@@ -80,6 +80,7 @@ export function validRun(r: Trial) {
     natural(r.index) &&
     !!names[r.kind][r.index] &&
     typeof r.token === 'string' &&
+    /^[a-zA-Z0-9_-]{1,100}$/.test(r.token) &&
     validArray(r.buffs, 10, 3) &&
     natural(r.round) &&
     r.round > 0 &&
