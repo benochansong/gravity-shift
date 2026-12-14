@@ -109,8 +109,17 @@ export class CombatEffects extends T.Group {
   hit(pos: T.Vector3, rank: number, count: number) {
     this.burst(pos, [0xffb54a, 0xf6cc7b, 0xff895a, 0xff5169, 0xdb86ff][rank], 0.68 + rank * 0.48)
     if (this.soundDelay <= 0) {
-      this.g.sound.tone(400 + rank * 140 + Math.min(count, 10) * 40, 69, 0.046, 0.14, 'triangle')
-      this.g.sound.tone(106, 36, 0.045 + rank * 0.025, 0.24)
+      const gain = Math.min(1, 12 / Math.max(1, pos.distanceTo(this.g.view.camera.position)))
+      this.g.sound.tone(
+        400 + rank * 140 + Math.min(count, 10) * 40,
+        69,
+        0.046 * gain,
+        0.14,
+        'triangle',
+        0,
+        rank >= 3,
+      )
+      this.g.sound.tone(106, 36, (0.045 + rank * 0.025) * gain, 0.24)
       this.soundDelay = 0.077
     }
     if (!this.reduced && rank > 1 && this.g.view.camera.position.distanceTo(pos) < 18)

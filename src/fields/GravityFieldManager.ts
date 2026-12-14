@@ -50,7 +50,8 @@ export class GravityFieldManager {
       )
     }
     this.resolver = g.physics.gravity.resolver
-    this.resolver.onChange = (b, f, old) => {
+    this.resolver.onChange = (b, volume, old) => {
+      const f = volume instanceof GravityField ? volume : undefined
       this.combos?.apply(b, f)
       if (b === g.player.body) {
         this.playerField = f
@@ -64,6 +65,8 @@ export class GravityFieldManager {
       this.modifiers.delete(e.body)
       this.resistance.delete(e.body)
       this.combos?.unregister(e.body)
+      g.advanced?.forget(e.body)
+      g.combat?.abilities.impact.unregister(e.body)
     }
     g.physics.world.addEventListener('removeBody', removed)
     signal.addEventListener('abort', () => g.physics.world.removeEventListener('removeBody', removed))
@@ -113,7 +116,10 @@ export class GravityFieldManager {
     if (code === 'Farther' || code === 'Nearer') {
       this.targeting.depth = Math.max(
         2,
-        Math.min(30, (this.targeting.depth || cfg.airDistance) + (code === 'Farther' ? 1 : -1)),
+        Math.min(
+          this.g.advanced ? 35 : 30,
+          (this.targeting.depth || cfg.airDistance) + (code === 'Farther' ? 1 : -1),
+        ),
       )
       this.hud.show()
     }
@@ -165,7 +171,8 @@ export class GravityFieldManager {
       if (!this.cooldown.local) this.cooldown.local = spec.cooldown
     } else this.cooldown[kind] = spec.cooldown
     const combat = this.g.combat
-    if (combat?.zone === 5) combat.active = true
+    if (combat?.challenge) combat.active = true
+    this.g.advanced?.combos.field(f)
     this.effects.start(f)
     return f
   }
@@ -199,6 +206,7 @@ export class GravityFieldManager {
       world.gravity,
       this.resistanceOf,
       this.g.combat?.abilities.held?.body,
+      this.g.advanced,
     )
   }
   draw(dt: number) {

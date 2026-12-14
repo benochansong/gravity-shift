@@ -12,7 +12,14 @@ export const cyan = light(0x59faff),
   violet = light(0xbc83ff),
   ice = light(0xe1fcff)
 
-export function mesh(parent: T.Object3D, geo: T.BufferGeometry, mat: T.Material, x = 0, y = 0, z = 0) {
+export function mesh<M extends T.Material>(
+  parent: T.Object3D,
+  geo: T.BufferGeometry,
+  mat: M,
+  x = 0,
+  y = 0,
+  z = 0,
+) {
   const part = new T.Mesh(geo, mat)
   part.position.set(x, y, z)
   parent.add(part)

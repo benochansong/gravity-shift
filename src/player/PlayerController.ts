@@ -9,6 +9,7 @@ import type { PlayerCamera } from './PlayerCamera'
 const dt = c.step
 const tick = (t: number) => Math.max(0, t - dt - 1e-12)
 export class PlayerController {
+  specialKeys = false
   state = new PlayerStateMachine()
   charges = c.dash.charges
   recharge = 0
@@ -88,7 +89,12 @@ export class PlayerController {
     const ground = p.grounded ? this.support : up
     const input = this.input(keys, heading, up)
     if (this.state.locked) input.setScalar(0)
-    const max = keys.has('ControlLeft') || keys.has('KeyC') ? c.sprint : keys.has('KeyX') ? c.walk : c.run
+    const max =
+      keys.has('ControlLeft') || (!this.specialKeys && keys.has('KeyC'))
+        ? c.sprint
+        : keys.has(this.specialKeys ? 'KeyK' : 'KeyX')
+          ? c.walk
+          : c.run
     this.tangent.copy(v).projectOnPlane(ground)
     if (this.remaining) v.copy(this.dashDir).multiplyScalar(c.dash.speed)
     else if (this.zero) {

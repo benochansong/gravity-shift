@@ -1,17 +1,41 @@
 export class ShiftSound {
   enabled = true
   private context?: AudioContext
+  private voices = new Set<OscillatorNode>()
+  get active() {
+    return this.voices.size
+  }
+  silence() {
+    for (const voice of this.voices) {
+      voice.disconnect()
+      voice.stop()
+    }
+    this.voices.clear()
+  }
   unlock() {
     if (!this.enabled || !window.AudioContext) return
     this.context ??= new AudioContext()
     if (this.context.state === 'suspended') void this.context.resume()
   }
-  tone(from: number, to: number, volume = 0.06, duration = 0.18, type: OscillatorType = 'sine', pan = 0) {
+  tone(
+    from: number,
+    to: number,
+    volume = 0.06,
+    duration = 0.18,
+    type: OscillatorType = 'sine',
+    pan = 0,
+    priority = false,
+  ) {
     const ctx = this.context
-    if (!ctx || !this.enabled) return
+    if (!ctx || !this.enabled || this.active >= (priority ? 16 : 12)) return
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       t = ctx.currentTime
+    this.voices.add(osc)
+    osc.onended = () => {
+      osc.disconnect()
+      this.voices.delete(osc)
+    }
     osc.type = type
     osc.frequency.setValueAtTime(from, t)
     osc.frequency.exponentialRampToValueAtTime(to, t + duration)
@@ -27,26 +51,11 @@ export class ShiftSound {
     osc.stop(t + duration + 0.01)
   }
   play() {
-    const ctx = this.context
-    if (!ctx || !this.enabled) return
-    const start = ctx.currentTime
-    for (const [from, to, volume] of [
-      [195, 44, 0.16],
-      [460, 890, 0.032],
-    ]) {
-      const osc = ctx.createOscillator(),
-        gain = ctx.createGain()
-      osc.frequency.setValueAtTime(from, start)
-      osc.frequency.exponentialRampToValueAtTime(to, start + 0.32)
-      gain.gain.setValueAtTime(0, start)
-      gain.gain.linearRampToValueAtTime(volume, start + 0.022)
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.39)
-      osc.connect(gain).connect(ctx.destination)
-      osc.start(start)
-      osc.stop(start + 0.41)
-    }
+    this.tone(195, 44, 0.16, 0.4)
+    this.tone(460, 890, 0.032, 0.4)
   }
   dispose() {
+    this.silence()
     void this.context?.close()
   }
 }

@@ -63,6 +63,26 @@ export class CollisionSystem {
     return distance
   }
 
+  // Safety net for fast bodies whose centers cross a thin solid between two solver samples.
+  sweep(body: Body) {
+    if (body.velocity.lengthSquared() < 400) return
+    const { origin, direction } = this.ray
+    origin.copy(body.previousPosition)
+    const distance = direction.copy(body.position).sub(origin).length()
+    if (distance < 0.01) return
+    direction.normalize()
+    let nearest = distance
+    for (const box of this.solids) {
+      if (box.containsPoint(origin) || !this.ray.intersectBox(box, this.point)) continue
+      nearest = Math.min(nearest, this.point.distanceTo(origin))
+    }
+    if (nearest >= distance) return
+    const safe = this.ray.at(Math.max(0, nearest - 0.01), this.point)
+    body.position.set(safe.x, safe.y, safe.z)
+    body.aabbNeedsUpdate = true
+    body.velocity.scale(-0.15, body.velocity)
+  }
+
   // Only axis-aligned surfaces are selectable. A slope may occlude them.
   aim(camera: T.PerspectiveCamera) {
     camera.getWorldDirection(this.ray.direction)

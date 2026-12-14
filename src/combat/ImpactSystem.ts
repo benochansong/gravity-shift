@@ -1,4 +1,5 @@
 import * as C from 'cannon-es'
+import { advancedConfig } from '../advanced/AdvancedCombatConfig'
 import { Vector3 } from 'three'
 import type { Game } from '../core/Game'
 import type { TargetingSystem } from './TargetingSystem'
@@ -6,7 +7,8 @@ import { combatConfig as cfg, type Ability } from './CombatConfig'
 
 export type Source = {
   id: number
-  ability: Ability | 'local' | 'crush'
+  ability: Ability | 'local' | 'crush' | 'hole' | 'burst' | 'shield' | 'collapse'
+  credited: number
   expires: number
   count: number
   total: number
@@ -45,6 +47,14 @@ export class ImpactSystem {
   ) {
     for (const b of g.physics.world.bodies) this.before.set(b, new C.Vec3())
   }
+  unregister(body: C.Body) {
+    this.sources.delete(body)
+    this.before.delete(body)
+    if (this.recent?.bodies.includes(body)) this.recent = undefined
+    const object = this.targeting.objects.get(body)
+    if (object && this.targeting.target === object) this.targeting.target = undefined
+    this.targeting.objects.delete(body)
+  }
   reset() {
     this.sources.clear()
     this.active.clear()
@@ -58,6 +68,7 @@ export class ImpactSystem {
       ability,
       expires: this.time + cfg.attribution,
       count: 0,
+      credited: 0,
       total: 0,
       pairs: new Set(),
     }
@@ -68,8 +79,19 @@ export class ImpactSystem {
   capture(dt: number) {
     this.time += dt
     for (const [body, source] of this.sources) if (this.time >= source.expires) this.sources.delete(body)
-    for (const [body, v] of this.before) v.copy(body.velocity)
+    for (const body of this.g.physics.world.bodies) {
+      let v = this.before.get(body)
+      if (!v) {
+        v = new C.Vec3()
+        this.before.set(body, v)
+      }
+      v.copy(body.velocity)
+    }
     if (this.time > this.lastUntil) this.last = ''
+  }
+  normalSpeed(a: C.Body, b: C.Body, normal: C.Vec3) {
+    this.before.get(a)!.vsub(this.before.get(b)!, this.relative)
+    return this.relative.dot(normal)
   }
   resolve() {
     const touching = new Set<string>()
@@ -83,8 +105,7 @@ export class ImpactSystem {
         sb = this.sources.get(b)
       const src = sa && (!sb || sa.id >= sb.id) ? sa : sb
       if (!src || src.pairs.has(pair)) continue
-      this.before.get(a)!.vsub(this.before.get(b)!, this.relative)
-      const speed = this.relative.dot(ni)
+      const speed = this.normalSpeed(a, b, ni)
       if (speed < 2.6) continue
       const reduced = 1 / (a.invMass + b.invMass)
       const angle = speed / Math.max(0.001, this.relative.length())
@@ -105,9 +126,14 @@ export class ImpactSystem {
       this.hits++
       this.bestChain = Math.max(this.bestChain, src.count)
       this.lastChain = src.count
-      this.score += score + Math.min(500, (src.count - 1) * 25) + (src.ability === 'throw' ? 50 : 0)
+      let points = score + Math.min(500, (src.count - 1) * 25) + (src.ability === 'throw' ? 50 : 0)
+      if (src.ability === 'burst') points += Math.round(100 * (this.g.advanced?.hole.power ?? 0))
+      if (['hole', 'burst', 'shield', 'collapse'].includes(src.ability))
+        points = Math.min(advancedConfig.scoreCap - src.credited, points)
+      src.credited += points
+      this.score += points
       const chain = src.count >= 2 ? chains[Math.min(4, src.count - 2)] + ' ×' + src.count : ''
-      this.last = ranks[rank] + ' +' + score + '  ' + chain
+      this.last = ranks[rank] + ' +' + points + '  ' + chain
       this.lastUntil = this.time + 1.6
       const point = new Vector3().copy(a.position).add(ri)
       this.recent = {
@@ -120,12 +146,22 @@ export class ImpactSystem {
         normal: new Vector3().copy(ni),
         bodies: [a, b],
       }
+      const prior = this.score
       this.onScore?.(src, a, b)
+      let killed = false
       this.onHit?.(point, rank, src.count)
       for (const body of [a, b]) {
         const o = this.targeting.objects.get(body)
-        if (o) this.g.combatLab?.units.get(o)?.hit(score)
+        const unit = o && this.g.combatLab?.units.get(o)
+        if (unit && !unit.respawn) {
+          unit.hit(score)
+          if (unit.respawn) {
+            killed = true
+            this.g.advanced?.forget(body)
+          }
+        }
       }
+      this.g.advanced?.impact(src, rank, killed, prior !== this.score, points)
     }
     this.active = touching
   }

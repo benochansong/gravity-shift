@@ -3,20 +3,23 @@ import { Vector3 } from 'three'
 import { fieldConfig as cfg } from './GravityFieldConfig'
 import type { GravityField } from './GravityField'
 
-export function priority(a: GravityField, b: GravityField) {
+import type { GravityVolume } from '../advanced/GravityVolume'
+import type { GravityAbilityCoordinator } from '../advanced/GravityAbilityCoordinator'
+type Volume = GravityField | GravityVolume
+export function priority(a: Volume, b: Volume) {
   return b.priority - a.priority || b.id - a.id
 }
 
 export class GravityResolver {
   private sorted: Body[] = []
   private candidates: Body[] = []
-  private previous = new Map<Body, GravityField>()
-  private next = new Map<Body, GravityField>()
+  private previous = new Map<Body, Volume>()
+  private next = new Map<Body, Volume>()
   private gravity = new Map<Body, Vec3>()
   private defaults = new Map<Body, { damping: number; allowSleep: boolean }>()
   private value = new Vector3()
   private correction = new Vec3()
-  onChange?: (b: Body, f?: GravityField, old?: GravityField) => void
+  onChange?: (b: Body, f?: Volume, old?: Volume) => void
   field(body: Body) {
     return this.previous.get(body)
   }
@@ -49,18 +52,36 @@ export class GravityResolver {
   }
 
   // A shared X sweep prunes distant bodies. Each body receives at most one correction.
-  solve(bodies: Body[], fields: GravityField[], world: Vec3, resistance: (b: Body) => number, held?: Body) {
-    if (!fields.length && !this.previous.size) return
+  solve(
+    bodies: Body[],
+    fields: GravityField[],
+    world: Vec3,
+    resistance: (b: Body) => number,
+    held?: Body,
+    advanced?: GravityAbilityCoordinator,
+  ) {
+    const special = advanced?.volume
+    if (!fields.length && !this.previous.size && !special) return
     const sorted = this.sorted
     sorted.length = 0
-    for (const body of bodies) if (body.type === Body.DYNAMIC && body !== held) sorted.push(body)
+    for (const body of bodies) if (body.type === Body.DYNAMIC) sorted.push(body)
     sorted.sort((a, b) => a.position.x - b.position.x)
-    fields.sort(priority)
+    const volumes: Volume[] = special ? [...fields, special] : fields
+    volumes.sort(priority)
     this.next.clear()
-    for (const f of fields) {
+    for (const f of volumes) {
       f.targets.clear()
       if (!f.active) continue
+      const high = 'accepts' in f ? f : undefined
       const r = f.radius + cfg.edgeTolerance
+      if (high)
+        for (const b of high.inherited) {
+          if (f.targets.size >= f.spec.targets) break
+          if (b.world && resistance(b) < 1 && high.accepts(b)) {
+            this.next.set(b, f)
+            f.targets.add(b)
+          }
+        }
       let lo = 0,
         hi = sorted.length
       while (lo < hi) {
@@ -75,9 +96,11 @@ export class GravityResolver {
         if (b.position.x > f.center.x + r) break
         if (this.next.has(b) || resistance(b) >= 1) continue
         const radius = this.previous.get(b) === f ? r : f.radius
-        if (f.center.distanceToSquared(b.position) <= radius * radius) candidates.push(b)
+        if (f.center.distanceToSquared(b.position) > radius * radius) continue
+        if (high ? !high.accepts(b) : b === held || advanced?.shield.has(b)) continue
+        candidates.push(b)
       }
-      if (candidates.length > f.spec.targets)
+      if (candidates.length > f.spec.targets - f.targets.size)
         candidates.sort(
           (a, b) =>
             Number(b.id === f.owner) - Number(a.id === f.owner) ||
@@ -85,7 +108,8 @@ export class GravityResolver {
             f.center.distanceToSquared(a.position) - f.center.distanceToSquared(b.position) ||
             a.id - b.id,
         )
-      for (let j = 0; j < Math.min(candidates.length, f.spec.targets); j++) {
+      const slots = f.spec.targets - f.targets.size
+      for (let j = 0; j < Math.min(candidates.length, slots); j++) {
         const b = candidates[j]
         this.next.set(b, f)
         f.targets.add(b)
@@ -99,7 +123,10 @@ export class GravityResolver {
     for (const [b, f] of this.next) {
       const old = this.previous.get(b)
       const factor = Math.max(0, Math.min(1, resistance(b)))
-      const target = f.acceleration(b, this.value).lerp(world, factor).clampLength(0, cfg.maxAcceleration)
+      const target = f
+        .acceleration(b, this.value)
+        .lerp(world, factor)
+        .clampLength(0, 'accepts' in f ? f.spec.acceleration : cfg.maxAcceleration)
       if (!Number.isFinite(target.lengthSq())) target.copy(world)
       let v = this.gravity.get(b)
       if (!v) {

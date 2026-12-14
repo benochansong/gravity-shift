@@ -26,11 +26,12 @@ export class InputManager {
           return
         }
         if (e.altKey) return
-        if (e.ctrlKey && !/^(Key[WASDQRVEZ]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code)) return
+        if (e.ctrlKey && !/^(Key[WASDQRVEZFCX]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code)) return
         if (e.ctrlKey) e.preventDefault()
         const code = e.code
         if (!active() && !['KeyP', 'F2'].includes(code)) return
-        if (code === 'Space' || code === 'F2') e.preventDefault()
+        // Do not let the same Escape press cancel the dialog that the game just opened.
+        if (code === 'Space' || code === 'F2' || code === 'Escape') e.preventDefault()
         unlock()
         this.keys.add(code)
         if (code === 'Space') this.jump = true
@@ -41,7 +42,7 @@ export class InputManager {
     window.addEventListener(
       'keyup',
       (e) => {
-        if (this.keys.delete(e.code) && active() && (e.code === 'KeyE' || e.code === 'KeyZ'))
+        if (this.keys.delete(e.code) && active() && ['KeyE', 'KeyZ', 'KeyC'].includes(e.code))
           action('End' + e.code)
       },
       options,

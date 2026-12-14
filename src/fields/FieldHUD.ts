@@ -36,6 +36,7 @@ export class FieldHUD {
     change()
     get('abilityOptions').hidden = false
     get('reduceLabel').hidden = false
+    if (g.apocalypseLab) this.show()
     if (g.fieldLab) {
       this.show()
       if (g.fieldLab.zone === 4) {
@@ -59,7 +60,7 @@ export class FieldHUD {
   reset() {
     this.notice.textContent = ''
     this.timer = 0
-    if (!this.g.fieldLab) {
+    if (!this.g.fieldLab && !this.g.apocalypseLab) {
       this.panel.hidden = true
       document.body.classList.remove('spatial-mode')
       document.querySelector('#field small')!.textContent = 'GRAVITY'

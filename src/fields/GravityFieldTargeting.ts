@@ -12,10 +12,11 @@ export class GravityFieldTargeting {
   valid = false
   surface = false
   constructor(private game: Game) {}
-  aim(kind: FieldKind) {
+  aim(kind: FieldKind, range = cfg[kind].range, defaultDepth = 0) {
+    const depth = this.depth || defaultDepth
     const { view, physics, player } = this.game
     const camera = view.camera
-    const range = cfg[kind].range
+
     this.player.copy(player.body.position)
     camera.getWorldDirection(this.ray.direction)
     this.ray.origin.copy(camera.position)
@@ -39,10 +40,10 @@ export class GravityFieldTargeting {
     this.surface =
       nearest < Infinity &&
       this.point.distanceTo(this.player) <= range &&
-      (!this.depth || nearest <= this.depth + shoulder)
+      (!depth || nearest <= depth + shoulder)
     if (!this.surface) {
       this.normal.setScalar(0)
-      this.ray.at(shoulder + Math.min(range - 0.1, this.depth || cfg.airDistance), this.point)
+      this.ray.at(shoulder + Math.min(range - 0.1, depth || cfg.airDistance), this.point)
     }
     const d = this.hit.copy(this.point).sub(this.player).length()
     this.valid = d <= range + 0.001 && d > 0.35 && nearest > shoulder - 0.4

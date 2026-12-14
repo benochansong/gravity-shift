@@ -98,7 +98,7 @@
       <h2>일시 정지</h2>
       <nav>
         <a href="?map=chamber">실험실</a><a href="?map=parkour">파쿠르</a><a href="?map=combat">전투 훈련장</a
-        ><a href="?map=field">중력장 연구소</a>
+        ><a href="?map=field">중력장 연구소</a><a href="?map=apocalypse">아포칼립스</a>
       </nav>
       <div id="training" hidden></div>
       <div id="puzzles" hidden></div>
@@ -115,6 +115,19 @@
           · T 자동<br />연구소 G 구역 변경 · N 다음 퍼즐 · F 120초 도전
         </p>
       </div>
+      <section id="apocOptions" hidden>
+        <label
+          >특수 효과 품질<select id="quality">
+            <option>LOW</option>
+            <option>MEDIUM</option>
+            <option selected>HIGH</option>
+          </select></label
+        >
+        <p>
+          F 블랙홀 · 2초 후 F 폭발　C 방어막 · 다시 0.5초 눌렀다 떼기 일제 발사　X 궁극기　K 걷기　J 도전　F2
+          디버그 중 U 충전 (기록 제외)
+        </p>
+      </section>
       <label id="reduceLabel" hidden
         >중력장·전투 효과 축소 · 슬로모션 끄기<input id="reduce" type="checkbox"
       /></label>

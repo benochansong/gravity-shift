@@ -58,13 +58,14 @@ export class AbilityManager {
     if (code === 'Pull' && !this.cooldown.pull && !this.held) {
       const t = this.target,
         o = t.aim()
-      if (!o || t.blocked || !t.available(o) || !t.light(o)) return
+      if (!o || t.blocked || !t.available(o) || !t.light(o) || this.g.advanced?.owns(o.body)) return
       this.charging = false
       this.chargeTime = this.holdTime = 0
       this.held = o
       o.body.wakeUp()
       this.impact.sources.delete(o.body)
       this.g.fields?.combos?.pull(o.body)
+      this.g.advanced?.combos.move(o.body)
       this.onCast?.('pull', 1, o)
     }
     if (code === 'Attack') {
@@ -105,6 +106,8 @@ export class AbilityManager {
       o.recover()
       this.impact.sources.set(o.body, source)
       this.g.fields?.combos?.attack(o.body, source, power)
+      if (push) this.g.advanced?.combos.move(o.body)
+      else this.g.advanced?.combos.wave(source)
     }
     this.affected = hits.length
     this.cooldown[type] = cfg[type].cooldown

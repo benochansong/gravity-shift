@@ -1,0 +1,168 @@
+#advanced,
+#phase,
+#summary {
+  position: absolute;
+  background: linear-gradient(110deg, #080f21ed, #09192ad9);
+  border: 1px solid #8cdafe45;
+  border-radius: 7px;
+  letter-spacing: 0.04em;
+  font:
+    bold 13px/1.6 Consolas,
+    Arial,
+    sans-serif;
+}
+#advanced {
+  left: var(--pad);
+  top: calc(var(--pad) + 62px);
+  width: 226px;
+  padding: 10px 14px;
+}
+#advanced b {
+  float: right;
+  color: #80f4ff;
+}
+#advanced small {
+  display: block;
+  color: #b3cbe5;
+  margin: 3px 0 7px;
+  font: 11px/1.5 Arial;
+}
+#advanced small:last-child {
+  margin-bottom: 0;
+}
+#advanced .meter {
+  background: #30455f;
+  height: 5px;
+  margin: 6px 0;
+}
+.meter i {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #9073ff, #6dfbff);
+}
+#phase,
+#summary {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 7px 18px;
+  color: #cebcff;
+  top: 20%;
+  letter-spacing: 0.14em;
+}
+#phase:empty {
+  display: none;
+}
+#phase.charged {
+  color: #64f6ff;
+  animation: charged 1s alternate infinite;
+}
+@keyframes charged {
+  to {
+    box-shadow: 0 0 24px #45dcff65;
+  }
+}
+#summary {
+  top: 48%;
+  transform: translate(-50%, -50%);
+  padding: 24px 40px;
+  font-size: 16px;
+  line-height: 2.1;
+  background: #0c1629fa;
+  color: white;
+}
+#summary h2 {
+  color: #70efff;
+  margin: 0;
+}
+#warp {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse, transparent 48%, #8726f780 79%, #55ebffee 100%);
+  pointer-events: none;
+}
+.apocalypse #debug {
+  top: calc(var(--pad) + 259px);
+}
+@media (max-width: 1100px) {
+  #advanced {
+    zoom: 0.86;
+  }
+  #phase {
+    top: 25%;
+    font-size: 11px;
+  }
+}
+@media (max-height: 680px), (max-width: 800px) {
+  #advanced {
+    zoom: 0.74;
+    top: 84px;
+  }
+  #phase {
+    top: 27%;
+    font-size: 10px;
+    letter-spacing: 0;
+    padding: 4px;
+  }
+  .apocalypse #debug {
+    top: 210px;
+    font-size: 10px;
+  }
+  .apocalypse:has(#debug:not([hidden])) #motion {
+    visibility: hidden;
+  }
+}
+@media (min-width: 801px) and (min-height: 541px) {
+  #advanced {
+    top: calc(var(--pad) + 83px);
+  }
+  .apocalypse #debug {
+    top: calc(var(--pad) + 275px);
+  }
+}
+@media (min-width: 1101px) and (min-height: 681px) {
+  #advanced {
+    top: calc(var(--pad) + 62px);
+  }
+}
+@media (max-height: 530px) {
+  .apocalypse #combat {
+    display: none;
+  }
+  .apocalypse #debug {
+    left: 35%;
+    top: 25%;
+  }
+  #advanced {
+    zoom: 0.64;
+  }
+}
+@media (max-width: 599px) {
+  #advanced {
+    top: 220px;
+    left: 8px;
+    zoom: 0.64;
+  }
+  .apocalypse #spatial {
+    top: 220px;
+    right: 8px;
+    transform: none;
+    zoom: 0.64;
+    min-width: 0;
+    width: 219px;
+  }
+  #phase {
+    top: 33%;
+    white-space: nowrap;
+  }
+  .apocalypse #debug {
+    top: 145px;
+  }
+  .apocalypse:has(#debug:not([hidden])) #advanced {
+    left: auto;
+    right: 8px;
+  }
+  .apocalypse.spatial-mode #combo {
+    top: 40%;
+  }
+}

@@ -1,4 +1,6 @@
 import { Renderer } from './Renderer'
+import { ApocalypseLab } from '../levels/ApocalypseLab'
+import { GravityAbilityCoordinator } from '../advanced/GravityAbilityCoordinator'
 import { FieldLab } from '../levels/FieldLab'
 import { GravityFieldManager } from '../fields/GravityFieldManager'
 import { ContactShadows } from '../effects/ContactShadows'
@@ -26,8 +28,13 @@ export class Game {
   readonly map = new URLSearchParams(location.search).get('map')
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
+  readonly apocalypseLab =
+    this.map === 'apocalypse' ? new ApocalypseLab(this.renderer.scene, this.physics) : null
+  readonly advanced?: GravityAbilityCoordinator
   readonly combatLab =
-    this.fieldLab ?? (this.map === 'combat' ? new CombatLab(this.renderer.scene, this.physics) : null)
+    this.apocalypseLab ??
+    this.fieldLab ??
+    (this.map === 'combat' ? new CombatLab(this.renderer.scene, this.physics) : null)
   readonly fields?: GravityFieldManager
   readonly combat?: CombatSystem
   readonly arena = this.lab ?? this.combatLab ?? new TestArena(this.renderer.scene, this.physics)
@@ -79,6 +86,10 @@ export class Game {
       !!this.combat,
     )
     if (!this.lab) this.fields = new GravityFieldManager(this, this.listeners.signal)
+    if (this.apocalypseLab) {
+      this.controller.specialKeys = true
+      this.advanced = new GravityAbilityCoordinator(this)
+    }
     const options = { signal: this.listeners.signal }
     const resize = () => this.renderer.resize(this.view.camera)
     window.addEventListener(
@@ -139,6 +150,7 @@ export class Game {
     if (code === 'KeyN' && this.fieldLab?.zone === 4) this.fieldLab.select(4, (this.fieldLab.puzzle % 5) + 1)
     if (code === 'ShiftLeft' && this.controller.dash(this.view, this.input.keys, this.player.up)) {
       this.fields?.combos?.dashed()
+      this.advanced?.combos.dashed()
       this.sound.tone(840, 58, 0.09, 0.32, 'triangle')
     }
     if (code === 'F2') get('stats').click()
@@ -146,6 +158,7 @@ export class Game {
       this.pause(true, true)
       return
     }
+    if (this.advanced?.action(code)) return
     this.fields?.action(code)
     this.combat?.action(code)
   }
@@ -156,6 +169,7 @@ export class Game {
     this.input.clear()
     if (value) {
       this.fields?.cancel()
+      this.advanced?.cancel()
       this.combat?.cancel()
       this.loop.stop()
       if (document.pointerLockElement) document.exitPointerLock()
@@ -173,7 +187,10 @@ export class Game {
     if (this.controller.shiftDelay || this.controller.state.locked) return
     const old = gravity.up.clone()
     if (!gravity.set(index)) return
-    if (old.dot(gravity.up) < -0.99) this.fields?.combos?.reversed()
+    if (old.dot(gravity.up) < -0.99) {
+      this.fields?.combos?.reversed()
+      this.advanced?.combos.reversed()
+    }
     if (!this.fields?.localPlayer) {
       this.view.turn(this.player.up, gravity.up)
       this.player.align()
@@ -186,6 +203,7 @@ export class Game {
   }
 
   respawn() {
+    this.advanced?.stop()
     this.fields?.reset()
     this.combat?.cancel()
     this.input.clear()
@@ -205,6 +223,7 @@ export class Game {
   }
 
   reset() {
+    this.advanced?.reset()
     this.lab?.reset()
     this.fields?.reset()
     this.fieldLab?.reset()
@@ -225,7 +244,9 @@ export class Game {
 
   step() {
     const { physics, player } = this
+    this.advanced?.prepare()
     this.fields?.before()
+    this.advanced?.control()
     this.controller.move(
       player,
       player.up,
@@ -236,6 +257,8 @@ export class Game {
     )
     this.combat?.before()
     physics.step()
+    if (this.advanced) for (const { body } of physics.objects) physics.collisions.sweep(body)
+    this.advanced?.shield.contacts()
     this.combat?.after()
     if (player.recover() || this.lab?.step(this.pos.copy(player.body.position), this.input.keys.size > 0)) {
       this.respawn()
@@ -265,10 +288,13 @@ export class Game {
     this.movementHUD.update(this, dt)
     this.combat?.draw(dt)
     this.fields?.draw(dt)
+    this.advanced?.draw(dt)
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 
   dispose() {
+    this.advanced?.stop()
+    this.advanced?.effects.dispose()
     this.loop.stop()
     this.fields?.reset()
     this.listeners.abort()

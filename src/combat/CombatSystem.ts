@@ -7,6 +7,8 @@ import { CombatEffects } from './CombatEffects'
 import { combatConfig as cfg } from './CombatConfig'
 
 import { fieldZones } from '../levels/FieldLab'
+import { apocalypseZones } from '../levels/ApocalypseLab'
+import { advancedConfig } from '../advanced/AdvancedCombatConfig'
 import { fieldConfig } from '../fields/GravityFieldConfig'
 export class CombatSystem {
   readonly abilities: AbilityManager
@@ -28,6 +30,11 @@ export class CombatSystem {
       this.key = 'gravity-shift.chaos.best'
       this.left = this.duration = fieldConfig.challenge
     }
+    if (g.apocalypseLab) {
+      this.zone = g.apocalypseLab.zone
+      this.key = 'gravity-shift.apocalypse.best'
+      this.left = this.duration = advancedConfig.challenge
+    }
     this.abilities = new AbilityManager(g)
     this.fx = new CombatEffects(g, this.abilities)
     g.renderer.scene.add(this.fx)
@@ -45,9 +52,11 @@ export class CombatSystem {
     try {
       this.best = Number(localStorage.getItem(this.key)) || 0
     } catch {}
-    document.querySelector('header small')!.textContent = g.fieldLab
-      ? 'GRAVITY FIELD LABORATORY'
-      : 'GRAVITY COMBAT LAB'
+    document.querySelector('header small')!.textContent = g.apocalypseLab
+      ? 'GRAVITY APOCALYPSE LAB'
+      : g.fieldLab
+        ? 'GRAVITY FIELD LABORATORY'
+        : 'GRAVITY COMBAT LAB'
     for (const id of ['combat', 'race', 'training', 'reduceLabel']) get(id).hidden = false
     get('count').textContent = String(g.physics.objects.filter((o) => o.body.mass).length)
     get('reduce').addEventListener(
@@ -56,8 +65,10 @@ export class CombatSystem {
       { signal },
     )
     get('training').innerHTML = zones
+      .slice(0, g.apocalypseLab ? apocalypseZones.length : zones.length)
       .map(
-        ([id, title], i) => `<button data-zone="${i}">${id} · ${g.fieldLab ? fieldZones[i] : title}</button>`,
+        ([id, title], i) =>
+          `<button data-zone="${i}">${id} · ${g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
       )
       .join('')
     get('training')
@@ -73,7 +84,14 @@ export class CombatSystem {
         )
       })
   }
+  get challenge() {
+    return this.zone === (this.g.apocalypseLab ? 4 : 5)
+  }
+  slowMotion() {
+    this.slow = 0.08
+  }
   select(i: number) {
+    if (this.g.apocalypseLab) return this.g.apocalypseLab.select(i)
     if (this.g.fieldLab) {
       this.g.fieldLab.select(i)
       return
@@ -85,7 +103,7 @@ export class CombatSystem {
   }
   action(code: string) {
     if (code === 'KeyG') {
-      this.select((this.zone + 1) % zones.length)
+      this.select((this.zone + 1) % (this.g.apocalypseLab ? apocalypseZones.length : zones.length))
       return
     }
     if (code === 'KeyF') {
@@ -93,7 +111,7 @@ export class CombatSystem {
       return
     }
     if (!this.left) return
-    if (this.zone === 5 && ['Attack', 'Pull'].includes(code)) this.active = true
+    if (this.challenge && ['Attack', 'Pull'].includes(code)) this.active = true
     this.abilities.action(code)
   }
   cancel() {
@@ -140,6 +158,9 @@ export class CombatSystem {
       this.active = false
       this.g.fields?.cancel()
       this.cancel()
+      this.g.advanced?.stop()
+      this.ui = 0
+      if (this.g.advanced?.gauge.debug) return
       this.best = Math.max(this.best, impact.score)
       try {
         localStorage.setItem(this.key, String(this.best))
@@ -151,7 +172,7 @@ export class CombatSystem {
     const a = this.abilities,
       { target: t, impact, held, cooldown: cd } = a
     const o = held ?? t.aim()
-    const unavailable = o && !held && (t.blocked || !t.available(o))
+    const unavailable = o && !held && (t.blocked || !t.available(o) || this.g.advanced?.owns(o.body))
     const heavy = o && !t.light(o)
     const color = !o
       ? '#ffffff'
@@ -177,14 +198,19 @@ export class CombatSystem {
     get('combat').innerHTML =
       `밀기 ${status(cd.push)}　당기기 ${held ? '유지' : status(cd.pull)}　투척 ${status(cd.throw)}<br>충격파 ${status(cd.wave)}　명중 ${impact.hits}　최대 연쇄 ${impact.bestChain}`
     const [id, label] = zones[this.zone]
-    const title = this.g.fieldLab ? fieldZones[this.zone] : label
-    const clock =
-      this.zone === 5
-        ? this.left
-          ? this.active
-            ? this.left.toFixed(1) + 's'
-            : '첫 공격으로 시작'
-          : '종료 · R 재도전'
+    const title = this.g.apocalypseLab
+      ? apocalypseZones[this.zone]
+      : this.g.fieldLab
+        ? fieldZones[this.zone]
+        : label
+    const clock = this.challenge
+      ? this.left
+        ? this.active
+          ? this.left.toFixed(1) + 's'
+          : '첫 공격으로 시작'
+        : '종료 · R 재도전'
+      : this.g.apocalypseLab
+        ? 'G 구역 변경 · J 도전'
         : 'G 구역 변경 · F 도전'
     get('race').innerHTML = `${id} / ${title}　<b>${impact.score}</b> PTS<br>${clock}　최고 ${this.best}`
     get('combo').textContent =
