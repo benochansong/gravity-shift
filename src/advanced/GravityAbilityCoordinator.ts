@@ -109,6 +109,7 @@ export class GravityAbilityCoordinator {
   transition(v: GravityVolume) {
     if (v.phase === 3) {
       if (v === this.hole) this.combos.explode(v.source!)
+      this.g.enemies?.blast(v.focus, v === this.hole ? cfg.hole.burstRadius : cfg.collapse.radius, v.source!)
       this.g.destruction?.blast(
         v.source!,
         v.focus,

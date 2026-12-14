@@ -91,7 +91,7 @@ export class FieldHUD {
     const active = m.fields
       .map(
         (field) =>
-          `<span class="${field.kind}">${names[field.kind]} ${Math.max(0, field.remaining).toFixed(1)}s</span>`,
+          `<span class="${field.kind}">${field.hostile ? '⚠ 적 중력장' : names[field.kind]} ${Math.max(0, field.remaining).toFixed(1)}s</span>`,
       )
       .join('')
     this.panel.innerHTML = `<div class="source ${f?.kind ?? ''}">${status}　${axis?.name ?? (magnitude ? '중심' : '')} ${magnitude.toFixed(1)} m/s²</div>

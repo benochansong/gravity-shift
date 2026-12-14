@@ -51,6 +51,9 @@ export class FieldCombos {
   forget(body: Body) {
     this.histories.delete(body)
   }
+  register(body: Body) {
+    this.units.add(body)
+  }
   unregister(body: Body) {
     this.forget(body)
     this.units.delete(body)

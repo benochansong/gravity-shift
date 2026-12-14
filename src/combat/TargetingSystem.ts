@@ -24,6 +24,8 @@ export class TargetingSystem {
   name(o: PhysicsObject) {
     const dummy = this.g.combatLab?.units.get(o)
     if (dummy) return dummy.type + ' · ' + dummy.specs[0]
+    const enemy = this.g.enemies?.units.get(o.body)
+    if (enemy) return enemy.spec.name
     const shape = o.body.shapes[0]
     return shape instanceof C.Sphere ? '금속 구체' : shape instanceof C.Box ? '금속 상자' : '기계 부품'
   }
@@ -77,7 +79,7 @@ export class TargetingSystem {
     const cutoff = Math.cos((cfg.push.angle * Math.PI) / 360)
     const result = []
     for (const o of this.objects.values()) {
-      if (!this.available(o)) continue
+      if (!this.available(o) && !this.g.enemies?.units.get(o.body)?.anchored) continue
       const d = o.body.position.distanceTo(p)
       if (d > range) continue
       const dir = this.delta.copy(o.body.position).sub(p).normalize()

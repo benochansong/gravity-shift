@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { zones as warZones } from '../enemies/EnemyConfig'
 import * as C from 'cannon-es'
 import type { PhysicsWorld } from '../physics/PhysicsWorld'
 import type { PhysicsObject } from '../objects/PhysicsObject'
@@ -29,10 +30,18 @@ export class DestructionCity extends TrainingOrbs {
   constructor(
     private scene: T.Scene,
     private physics: PhysicsWorld,
+    readonly war = false,
   ) {
     super()
     this.physics.world.broadphase.useBoundingBoxes = true
     this.room()
+    if (war) {
+      this.bounds.y = 30
+      ;(physics.world.solver as C.GSSolver).iterations = 9
+      this.warzone()
+      scene.add(batch(this.group))
+      return
+    }
     if (this.zone === 0) this.lab()
     if (this.zone === 1) this.structure()
     if (this.zone === 2) this.debris()
@@ -42,6 +51,12 @@ export class DestructionCity extends TrainingOrbs {
     scene.add(batch(this.group))
   }
   select(i: number) {
+    if (this.war) {
+      const url = new URL(location.href)
+      url.searchParams.set('zone', letters[i])
+      location.assign(url)
+      return
+    }
     location.assign('?map=city&zone=' + letters[i])
   }
   update(_dt: number) {}
@@ -93,7 +108,7 @@ export class DestructionCity extends TrainingOrbs {
     this.scene.fog = new T.FogExp2(0x0b1732, 0.018)
     this.scene.background = new T.Color(0x081025)
     this.fixed([0, -0.5, 0], [60, 1, 60], tiles(60, 60, true))
-    this.fixed([0, 54.5, 0], [60, 1, 60], tiles(60, 60))
+    this.fixed([0, this.war ? 27.5 : 54.5, 0], [60, 1, 60], tiles(60, 60))
     const skyline = texture(1024, 1024, (c) => {
       c.fillStyle = '#0c1932'
       c.fillRect(0, 0, 1024, 1024)
@@ -139,7 +154,53 @@ export class DestructionCity extends TrainingOrbs {
         glow(this.scene, s === 1 ? 0xff8933 : 0x58eaff, 23 * s, 5.7, z, 7, 0.45)
       }
     }
-    this.label('06  /  ' + cityZones[this.zone], 0, 13, -29.23, 21)
+    this.label(this.war ? '07 / ' + warZones[this.zone] : '06  /  ' + cityZones[this.zone], 0, 13, -29.23, 21)
+  }
+  private warzone() {
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 4; i++) this.ball(s * (3.4 + i * 1.55), 9 - (i % 2) * 2)
+      for (let i = 0; i < 3; i++) {
+        const x = s * (9 + i * 5),
+          y = 4 + i * 6
+        if (this.zone === 1 || this.zone === 2) {
+          this.fixed([x, y, -9 + i * 6], [5, 0.55, 4], steel)
+          box(this.group, this.neon, x, y, -9 + i * 6, 5.04, 0.08, 4.04)
+        }
+      }
+      this.node('외곽 패널', 'lightMetal', 'wall', [s * 13, 2, 4], [4, 4, 0.5], 9)
+      if (this.zone === 3 || this.zone === 5) {
+        for (const z of [-12, 3]) {
+          const x = s * (z < 0 ? 8 : 18),
+            id = 'sector' + x
+          let supports: Node[] = []
+          for (let i = 0; i < (this.zone === 3 ? 3 : 1); i++) {
+            const y = i * 5
+            const cols = [-1, 1].map((t) =>
+              this.node('골조', 'concrete', 'column', [x + 3 * t, y + 2.25, z], [1, 4.5, 1], 7, id, supports),
+            )
+            const slab = this.node(
+              '전투 통로',
+              'steel',
+              'platform',
+              [x, y + 4.75, z],
+              [8, 0.5, 7],
+              12,
+              id,
+              cols,
+            )
+            this.node('관측창', 'glass', 'wall', [x, y + 2.25, z + 3], [7, 4.5, 0.4], 6, id, cols)
+            supports = [slab]
+          }
+          this.node('전력 코어', 'alloy', 'generator', [x, 1, z - 2], [1.7, 2, 1.7], 8, id)
+        }
+      }
+    }
+    if (this.zone === 2 || this.zone === 3)
+      this.node('포탑 받침', 'lightMetal', 'platform', [0, 1.5, 0], [4, 3, 3], 8)
+    for (let i = 0; i < 3; i++) {
+      const r = mesh(this.group, new T.TorusGeometry(3.8 + i * 0.12, 0.025, 6, 64), this.amber, 0, 0.03, 1)
+      r.rotation.x = Math.PI / 2
+    }
   }
   private ball(x: number, z: number, mass = 32) {
     const m = this.metal.clone()

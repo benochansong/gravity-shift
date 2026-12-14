@@ -52,7 +52,7 @@ export class GravityFieldManager {
     this.resolver = g.physics.gravity.resolver
     this.resolver.onChange = (b, volume, old) => {
       const f = volume instanceof GravityField ? volume : undefined
-      this.combos?.apply(b, f)
+      this.combos?.apply(b, f?.hostile ? undefined : f)
       if (b === g.player.body) {
         this.playerField = f
         this.syncPlayer()
@@ -158,7 +158,7 @@ export class GravityFieldManager {
     )
       return
     const spec = cfg[kind]
-    const same = this.fields.filter((f) => f.kind === kind)
+    const same = this.fields.filter((f) => !f.hostile && f.kind === kind)
     if (same.length >= spec.limit) this.remove(same.reduce((a, b) => (a.id < b.id ? a : b)))
     const f = new GravityField(
       ++this.serial,
@@ -179,6 +179,14 @@ export class GravityFieldManager {
     this.g.destruction?.field(f)
     this.effects.start(f)
     return f
+  }
+  hostile(owner: Body, center: Vector3, dir: Vector3, radius: number, lifetime: number) {
+    const f = new GravityField(++this.serial, 'local', center, dir, owner.id, 1, true, radius, lifetime)
+    this.fields.push(f)
+    return f
+  }
+  releaseOwner(b: Body) {
+    for (const f of [...this.fields]) if (f.hostile && f.owner === b.id) this.remove(f)
   }
   private remove(f: GravityField) {
     f.end()

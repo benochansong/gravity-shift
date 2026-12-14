@@ -176,7 +176,7 @@ export class DestructionSystem {
         const o = a.target.objects.get(other)
         const unit = o && this.city.units.get(o)
         if (unit || other === g.player.body) this.hazard.contact(f, other, speed)
-        if (src) this.combat.impactHit(f, other, src, !!unit)
+        if (src) this.combat.impactHit(f, other, src, !!unit || !!g.enemies?.units.has(other))
         else if (unit) unit.hit(Math.min(550, Math.sqrt(f.mass) * speed * 3))
       }
       if (!n || n.protected) continue
@@ -208,6 +208,7 @@ export class DestructionSystem {
   }
   end() {
     if (
+      !this.city.war &&
       this.city.zone === 5 &&
       !this.g.combat!.left &&
       !this.g.advanced!.gauge.debug &&

@@ -20,14 +20,17 @@ export class GravityField {
     direction: Vector3,
     readonly owner: number,
     readonly power = 1,
+    readonly hostile = false,
+    radius?: number,
+    lifetime?: number,
   ) {
     this.spec = cfg[kind]
     this.center = center.clone()
     this.direction = direction.clone().normalize()
-    this.priority = this.spec.priority
-    this.radius = radiusFor(kind, power)
+    this.priority = hostile ? 90 : this.spec.priority
+    this.radius = radius ?? radiusFor(kind, power)
     this.strength = this.spec.strength * (kind === 'crush' ? 0.32 + 0.68 * power : 1)
-    this.remaining = this.spec.lifetime
+    this.remaining = lifetime ?? this.spec.lifetime
   }
   get radial() {
     return this.kind === 'crush' && !this.direction.lengthSq()

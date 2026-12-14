@@ -9,6 +9,7 @@ import { combatConfig as cfg } from './CombatConfig'
 import { fieldZones } from '../levels/FieldLab'
 import { apocalypseZones } from '../levels/ApocalypseLab'
 import { cityZones } from '../levels/DestructionCity'
+import { zones as warZones } from '../enemies/EnemyConfig'
 import { advancedConfig } from '../advanced/AdvancedCombatConfig'
 import { fieldConfig } from '../fields/GravityFieldConfig'
 export class CombatSystem {
@@ -52,6 +53,7 @@ export class CombatSystem {
     }
     this.abilities.onCast = (type, power, o) => {
       this.fx.cast(type, power, o)
+      this.g.enemies?.cast(type)
       if (type === 'wave' && power === 1 && !this.fx.reduced) this.slow = 0.085
     }
     this.abilities.impact.onHit = (pos, rank, count) => this.fx.hit(pos, rank, count)
@@ -76,7 +78,7 @@ export class CombatSystem {
       .slice(0, g.city ? cityZones.length : g.apocalypseLab ? apocalypseZones.length : zones.length)
       .map(
         ([id, title], i) =>
-          `<button data-zone="${i}">${id} · ${g.city ? cityZones[i] : g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
+          `<button data-zone="${i}">${id} · ${g.city?.war ? warZones[i] : g.city ? cityZones[i] : g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
       )
       .join('')
     get('training')
@@ -93,6 +95,7 @@ export class CombatSystem {
       })
   }
   get challenge() {
+    if (this.g.city?.war) return false
     return this.zone === (this.g.apocalypseLab && !this.g.city ? 4 : 5)
   }
   slowMotion() {
@@ -226,7 +229,8 @@ export class CombatSystem {
       : this.g.apocalypseLab
         ? 'G 구역 변경 · J 도전'
         : 'G 구역 변경 · F 도전'
-    get('race').innerHTML = `${id} / ${title}　<b>${impact.score}</b> PTS<br>${clock}　최고 ${this.best}`
+    if (!this.g.city?.war)
+      get('race').innerHTML = `${id} / ${title}　<b>${impact.score}</b> PTS<br>${clock}　최고 ${this.best}`
     get('combo').textContent =
       a.charge > 0
         ? `${a.charge === 1 ? 'MAXIMUM FORCE' : a.charge >= 0.5 ? 'OVERDRIVE' : 'BASIC'}  ${Math.round(a.charge * 100)}%`

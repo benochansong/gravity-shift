@@ -97,7 +97,10 @@ export class AbilityManager {
     for (const { o, d } of hits) {
       const dir = this.delta.copy(o.body.position).sub(this.g.player.body.position).normalize()
       if (push) dir.lerp(this.direction, 0.84).normalize()
+      const multiplier = this.g.enemies?.damage.direct(o.body, source, power) ?? 1
+      if (!multiplier) continue
       const strength =
+        multiplier *
         cfg[type].impulse *
         (push ? 1 : 0.33 + 0.67 * power) *
         (1 - (0.65 * d) / range) *
@@ -128,7 +131,7 @@ export class AbilityManager {
     const speed = cfg.throw.speed * T.MathUtils.clamp(Math.pow(28 / o.body.mass, 0.22), 0.56, 1.42)
     const impulse = this.delta
       .copy(this.direction)
-      .multiplyScalar(speed)
+      .multiplyScalar(speed * (this.g.enemies?.suppressed ? 0.6 : 1))
       .addScaledVector(v, -0.72)
       .multiplyScalar(o.body.mass)
     this.force.set(impulse.x, impulse.y, impulse.z)

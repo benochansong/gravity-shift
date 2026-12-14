@@ -90,6 +90,8 @@ export class DestructionEffects {
           emissive: i === 3 ? 0x801305 : 0,
         }),
     )
+    // Upload all four damage stages before the first wave to avoid hitches on first fracture.
+    if (d.city.war) for (const mat of materials) g.renderer.gl.initTexture(mat.map!)
     const glass = new T.MeshStandardMaterial({
       color: 0xeeffff,
       transparent: true,

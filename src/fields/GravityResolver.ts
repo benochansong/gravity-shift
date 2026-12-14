@@ -44,6 +44,7 @@ export class GravityResolver {
     }
     this.next.delete(b)
   }
+  modifier?: (b: Body, f: Volume, factor: number) => number
   clear() {
     for (const b of this.previous.keys()) this.restore(b)
     this.previous.clear()
@@ -122,7 +123,8 @@ export class GravityResolver {
       }
     for (const [b, f] of this.next) {
       const old = this.previous.get(b)
-      const factor = Math.max(0, Math.min(1, resistance(b)))
+      let factor = Math.max(0, Math.min(1, resistance(b)))
+      if (this.modifier) factor = this.modifier(b, f, factor)
       const target = f
         .acceleration(b, this.value)
         .lerp(world, factor)

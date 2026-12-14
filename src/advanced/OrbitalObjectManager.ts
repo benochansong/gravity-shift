@@ -29,6 +29,7 @@ export class OrbitalObjectManager {
           o.body.world &&
           o !== held &&
           !lab!.units.has(o) &&
+          !this.g.enemies?.units.has(o.body) &&
           !lab!.orbs.includes(o) &&
           (this.g.destruction?.debris.metal(o.body) ?? true) &&
           o.body.mass > 0 &&

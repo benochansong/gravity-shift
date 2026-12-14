@@ -1,4 +1,5 @@
 import { Renderer } from './Renderer'
+import { EnemyManager } from '../enemies/EnemyManager'
 import { DestructionCity } from '../levels/DestructionCity'
 import { DestructionSystem } from '../destruction/DestructionSystem'
 import { ApocalypseLab } from '../levels/ApocalypseLab'
@@ -30,7 +31,11 @@ export class Game {
   readonly map = new URLSearchParams(location.search).get('map')
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
-  readonly city = this.map === 'city' ? new DestructionCity(this.renderer.scene, this.physics) : null
+  readonly city =
+    this.map === 'city' || this.map === 'warzone'
+      ? new DestructionCity(this.renderer.scene, this.physics, this.map === 'warzone')
+      : null
+  readonly enemies?: EnemyManager
   readonly destruction?: DestructionSystem
   readonly apocalypseLab =
     this.city ?? (this.map === 'apocalypse' ? new ApocalypseLab(this.renderer.scene, this.physics) : null)
@@ -94,6 +99,7 @@ export class Game {
       this.controller.specialKeys = true
       this.advanced = new GravityAbilityCoordinator(this)
       if (this.city) this.destruction = new DestructionSystem(this, this.city)
+      if (this.city?.war) this.enemies = new EnemyManager(this, this.listeners.signal)
     }
     const options = { signal: this.listeners.signal }
     const resize = () => this.renderer.resize(this.view.camera)
@@ -121,7 +127,10 @@ export class Game {
     toggle('smooth', (v) => (this.view.smooth = v))
     toggle('shake', (v) => (this.view.shake = v))
     toggle('sound', (v) => (this.sound.enabled = v))
-    toggle('stats', (v) => (get('debug').hidden = !v))
+    toggle('stats', (v) => {
+      get('debug').hidden = !v
+      this.enemies?.debug(v)
+    })
     get('pause').addEventListener('click', () => this.pause(true), options)
     get('settings').addEventListener('click', () => this.pause(true, true), options)
     get('resume').addEventListener('click', () => this.pause(false), options)
@@ -146,6 +155,7 @@ export class Game {
   }
 
   private handle(code: string) {
+    if (this.enemies?.action(code)) return
     if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1)) - 1)
     if (code === 'KeyQ') this.shift(this.city ? this.physics.collisions.aim(this.view.camera) : this.target)
     if (code === 'KeyR') this.reset()
@@ -193,6 +203,7 @@ export class Game {
     if (this.controller.shiftDelay || this.controller.state.locked) return
     const old = gravity.up.clone()
     if (!gravity.set(index)) return
+    if (this.enemies) this.enemies.group.shifted++
     if (old.dot(gravity.up) < -0.99) {
       this.fields?.combos?.reversed()
       this.advanced?.combos.reversed()
@@ -230,6 +241,7 @@ export class Game {
   }
 
   reset() {
+    this.enemies?.clear()
     this.advanced?.reset()
     this.lab?.reset()
     this.fields?.reset()
@@ -244,6 +256,7 @@ export class Game {
     this.view.reset()
     this.wave.visible = false
     this.motion.reset()
+    this.enemies?.reset()
     this.player.suit.action = ''
     this.player.suit.crouch = this.player.suit.strike = 0
     this.hud.direction()
@@ -251,6 +264,7 @@ export class Game {
   }
 
   step() {
+    if (this.enemies?.done) return
     const { physics, player } = this
     this.destruction?.begin()
     this.advanced?.prepare()
@@ -265,10 +279,14 @@ export class Game {
       this.input.consumeJump(),
       this.view.camera.quaternion,
     )
+    this.enemies?.before()
     this.combat?.before()
+    const start = this.enemies ? performance.now() : 0
     physics.step()
+    if (this.enemies) this.enemies.physicsMs = performance.now() - start
     if (this.advanced) for (const { body } of physics.objects) physics.collisions.sweep(body)
     this.advanced?.shield.contacts()
+    this.enemies?.contacts()
     this.destruction?.contacts()
     this.combat?.after()
     if (player.recover() || this.lab?.step(this.pos.copy(player.body.position), this.input.keys.size > 0)) {
@@ -278,6 +296,7 @@ export class Game {
     this.controller.after(player, physics)
     this.fieldLab?.step(this)
     this.destruction?.end()
+    this.enemies?.after()
     this.wind -= config.step
     if (this.controller.surf && this.wind <= 0) {
       this.sound.tone(62 + this.controller.speed * 3, 55, 0.04, 0.26, 'triangle')
@@ -302,10 +321,12 @@ export class Game {
     this.fields?.draw(dt)
     this.advanced?.draw(dt)
     this.destruction?.draw(dt)
+    this.enemies?.draw(dt)
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 
   dispose() {
+    this.enemies?.clear()
     this.advanced?.stop()
     this.advanced?.effects.dispose()
     this.destruction?.dispose()

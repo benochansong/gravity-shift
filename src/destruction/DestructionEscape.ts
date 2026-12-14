@@ -17,7 +17,7 @@ export class DestructionEscape {
     } catch {}
   }
   get enabled() {
-    return this.g.city!.zone === 4
+    return !this.g.city!.war && this.g.city!.zone === 4
   }
   reset() {
     this.time = this.index = this.next = 0
