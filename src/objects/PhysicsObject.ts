@@ -3,7 +3,8 @@ import { Body } from 'cannon-es'
 import { config } from '../config/GameConfig'
 
 export class PhysicsObject {
-  private spawn
+  readonly spawn
+  bounds = {x:24,y:28,z:24}
   constructor(readonly body: Body, readonly model: T.Object3D) {
     this.spawn = body.position.clone()
     this.sync(1)
@@ -24,7 +25,7 @@ export class PhysicsObject {
   recover() {
     const b = this.body
     const {x,y,z} = b.position
-    if (!(Math.abs(x)<24 && Math.abs(z)<24 && y>-4 && y<28) ||
+    if (!(Math.abs(x)<this.bounds.x && Math.abs(z)<this.bounds.z && y>-4 && y<this.bounds.y) ||
         !Number.isFinite(b.velocity.lengthSquared()+b.angularVelocity.lengthSquared()+
           b.quaternion.x+b.quaternion.y+b.quaternion.z+b.quaternion.w)) {
       this.reset()

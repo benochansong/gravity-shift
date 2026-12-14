@@ -71,7 +71,20 @@ input{accent-color:var(--aqua);width:17px;height:17px}
 dialog p{font-size:12px;line-height:1.9;color:#afc2d5}
 dialog button{width:100%;margin-top:8px;font-weight:bold}
 #resume{background:var(--aqua);color:#04162a}
+#motion,#race,#landing,#speedlines{position:absolute}
+#motion{left:var(--pad);bottom:calc(var(--pad) + 132px);font-size:11px;font-weight:bold;line-height:1.9;color:#d5f5ff}
+#motion b,#race b{color:var(--aqua);font:bold 16px Consolas}
+#landing{color:var(--purple);font-size:27px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 4px #560d9f)}
+#race{text-align:center;top:var(--pad);left:50%;transform:translateX(-50%);padding:8px 16px;background:var(--panel);border-radius:6px;font-size:12px;line-height:1.7}
+#speedlines{inset:0;opacity:0;background:repeating-conic-gradient(transparent 0deg 8deg,#a9f2ff77 8.1deg,transparent 8.3deg 12deg);mask-image:radial-gradient(ellipse,transparent 57%,black)}
+dialog{overflow:auto;max-height:92vh;width:min(450px,92vw)}
+nav{display:flex;gap:6px;margin-bottom:10px}
+nav a{flex:1;padding:8px 5px;text-align:center;text-decoration:none;background:#132a40;border-radius:4px;color:var(--aqua)}
+input[type=range]{width:48%}
+label{padding:5px 0;font-size:13px}
 @media(max-width:1100px){
+  #race{top:72px}
+  footer span:last-child{display:none}
   #field{width:250px;padding:10px}
   footer{display:grid;grid-template-columns:auto auto;gap:7px 12px}
   #capture{bottom:calc(var(--pad) + 68px)}
@@ -79,6 +92,9 @@ dialog button{width:100%;margin-top:8px;font-weight:bold}
 @media(max-width:800px),(max-height:540px){
   :root{--pad:14px}
   footer,.counter span{display:none}
+  #motion{bottom:calc(var(--pad) + 110px);font-size:10px}
+  #race{top:58px;font-size:10px;padding:3px 6px;width:max-content}
+  #capture{display:none}
   #capture{bottom:calc(var(--pad) + 145px)}
   #field,#vitals{zoom:.84}
   header img{width:36px}
@@ -95,6 +111,7 @@ dialog button{width:100%;margin-top:8px;font-weight:bold}
   header img{display:none}
   h1{font-size:16px}
   #vitals{width:180px}
+  #motion{bottom:104px}
   #capture{bottom:calc(var(--pad) + 121px)}
 }
 @media(max-width:340px){#field,#vitals{zoom:.63}}

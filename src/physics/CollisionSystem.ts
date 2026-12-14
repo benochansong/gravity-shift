@@ -12,6 +12,14 @@ export class CollisionSystem {
   private ray = new T.Ray()
   private point = new T.Vector3()
 
+  private ramp?: T.Mesh
+  private rampBox?: T.Box3
+  addRamp(mesh:T.Mesh) {
+    mesh.updateMatrixWorld()
+    this.ramp=mesh
+    this.rampBox=new T.Box3().setFromObject(mesh).expandByScalar(.18)
+  }
+
   add(center: T.Vector3, size: T.Vector3) {
     const box = new T.Box3().setFromCenterAndSize(center, size)
     this.solids.push(box)
@@ -54,6 +62,10 @@ export class CollisionSystem {
     for (const box of this.cameraBoxes) {
       if (this.ray.intersectBox(box, this.point)) distance = Math.min(distance, origin.distanceTo(this.point))
     }
+    const ramp=this.rampBox
+    if(ramp && !ramp.containsPoint(origin) && this.ray.intersectBox(ramp,this.point)){
+      distance=Math.min(distance,origin.distanceTo(this.point))
+    }
     return distance
   }
 
@@ -70,6 +82,10 @@ export class CollisionSystem {
       nearest = d
       target = directions.findIndex(({vector}) => vector.some((v,i) =>
         v !== 0 && Math.abs(hit.getComponent(i) - (v > 0 ? box.min : box.max).getComponent(i)) < .0001))
+    }
+    if(this.ramp && this.ray.intersectBox(this.rampBox!,this.point)){
+      const hits=new T.Raycaster(this.ray.origin,this.ray.direction).intersectObject(this.ramp)
+      if(hits[0] && hits[0].distance**2<nearest)return -1
     }
     return target
   }

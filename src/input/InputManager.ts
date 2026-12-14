@@ -9,7 +9,9 @@ export class InputManager {
     active:()=>boolean, unlock:()=>void) {
     const options = {signal:this.listeners.signal}
     window.addEventListener('keydown', e=>{
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
+      if (e.altKey || e.metaKey || e.repeat) return
+      if(e.ctrlKey && !/^(Key[WASDQRV]|Digit[1-6]|Space|ControlLeft|ShiftLeft)$/.test(e.code))return
+      if(e.ctrlKey)e.preventDefault()
       const code = e.code
       if (!active() && !['KeyP','F2'].includes(code)) return
       if (code==='Space' || code==='F2') e.preventDefault()
@@ -37,7 +39,10 @@ export class InputManager {
     window.addEventListener('blur',()=>this.clear(),options)
     document.addEventListener('pointerlockchange',()=>{
       document.getElementById('capture')!.hidden=!!document.pointerLockElement
-      if (!document.pointerLockElement) this.clear()
+      if (!document.pointerLockElement) {
+        this.clear()
+        if(active()) action('Escape')
+      }
     },options)
   }
 

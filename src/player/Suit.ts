@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { batch, box, cyan, dark, glow, ice, metal, steel, trim } from '../utils/mesh'
 
-const shell = metal(0xd6e2ef,.32)
+const shell = metal(0x27374a,.28)
 const black = metal(0x060d15,.25)
 
 export class Suit extends T.Group {
@@ -20,6 +20,8 @@ export class Suit extends T.Group {
     box(t,black,0,.732,-.052,.405,.178,.375,.07)
     box(t,steel,0,.746,.145,.283,.155,.079,.034)
     box(t,cyan,0,.74,.19,.22,.027,.012)
+    box(t,cyan,0,.39,-.2,.135,.135,.035,.016).rotation.z=Math.PI/4
+    box(t,ice,0,.39,-.222,.075,.075,.012).rotation.z=Math.PI/4
     box(t,dark,0,.275,.217,.41,.51,.17,.055)
     box(t,steel,0,.32,.29,.29,.385,.093,.037)
     box(t,black,0,.317,.338,.142,.33,.04,.018)
@@ -53,6 +55,9 @@ export class Suit extends T.Group {
       box(leg,steel,0,-.178,.131,.141,.173,.042,.017)
       box(leg,shell,0,-.554,.017,.22,.28,.254,.045)
       box(leg,black,0,-.755,-.04,.239,.17,.365,.043)
+      box(leg,trim,0,-.788,-.04,.245,.035,.375,.01)
+      box(leg,cyan,s*.098,-.524,.144,.022,.16,.012)
+      box(arm,steel,0,-.68,-.07,.177,.068,.123,.018)
       box(leg,cyan,0,-.717,.145,.124,.021,.012)
       batch(arm)
       batch(leg)
@@ -64,13 +69,28 @@ export class Suit extends T.Group {
     glow(t,0x00eaff,0,.74,.21,.4,.43)
   }
 
+  action=''
+  poseTime=0
+  strike=0
+  crouch=0
   animate(dt:number,speed:number,grounded:boolean) {
+    this.poseTime+=dt
+    this.strike=Math.max(0,this.strike-dt)
+    const dash=this.action==='GRAVITY_DASH', jump=this.action==='JUMP'
+    this.crouch=T.MathUtils.damp(this.crouch,0,8,dt)
     this.phase += dt*speed*2.15
     const stride = Math.sin(this.phase)*Math.min(1,speed/5)
     this.limbs.forEach((joint,i)=>{
       const sign = i===0 || i===3 ? 1 : -1
-      joint.rotation.x = T.MathUtils.damp(joint.rotation.x,sign*(grounded ? stride*.58 : .31),16,dt)
+      let angle=sign*(grounded ? stride*(speed>7?.83:.55) : jump?.7:.32)
+      if(dash)angle=i%2===0 ? -1.2 : sign*.34
+      if(i===2 && this.strike>0)angle=1.6
+      joint.rotation.x = T.MathUtils.damp(joint.rotation.x,angle,21,dt)
+      if(i%2===0)joint.rotation.z=(i===0?-1:1)*(this.action==='FALL'?.84:.14)
+      else joint.scale.y=1-this.crouch
     })
-    this.torso.position.y = .036*Math.abs(stride)
+    this.position.y=-.8*this.crouch
+    this.torso.rotation.x=T.MathUtils.damp(this.torso.rotation.x,dash?-.85:this.action==='SPRINT'?-.27:-this.crouch,14,dt)
+    this.torso.position.y = .036*Math.abs(stride)+.009*Math.sin(this.poseTime*3)
   }
 }

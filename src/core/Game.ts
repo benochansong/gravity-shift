@@ -1,4 +1,9 @@
 import { Renderer } from './Renderer'
+import { Vector3 } from 'three'
+import { Motion } from '../effects/Motion'
+import { ParkourLab } from '../levels/ParkourLab'
+import { MovementHUD } from '../ui/MovementHUD'
+import { config } from '../config/GameConfig'
 import { GameLoop } from './GameLoop'
 import { PhysicsWorld } from '../physics/PhysicsWorld'
 import { Player } from '../player/Player'
@@ -13,11 +18,17 @@ import { HUD, get } from '../ui/HUD'
 export class Game {
   readonly renderer = new Renderer()
   readonly physics = new PhysicsWorld()
-  readonly arena = new TestArena(this.renderer.scene,this.physics)
+  readonly map=new URLSearchParams(location.search).get('map')
+  readonly lab=this.map==='parkour'?new ParkourLab(this.renderer.scene,this.physics):null
+  readonly arena=this.lab??new TestArena(this.renderer.scene,this.physics)
   readonly player = new Player(this.physics)
   readonly view = new PlayerCamera()
   readonly controller = new PlayerController()
   readonly wave = new ShiftWave()
+  readonly motion=new Motion(this.player.suit)
+  readonly movementHUD:MovementHUD
+  private pos=new Vector3()
+  private wind=0
   readonly sound = new ShiftSound()
   readonly hud = new HUD(this.physics.gravity,this.physics.objects.length)
   readonly input:InputManager
@@ -27,7 +38,23 @@ export class Game {
   target=-1
 
   constructor() {
-    this.renderer.scene.add(this.player.model,this.wave)
+    this.renderer.scene.add(this.player.model,this.wave,this.motion)
+    if(this.lab){
+      this.player.bounds={x:24,y:44,z:54}
+      const {x,y,z}=this.lab.spawn
+      this.player.spawn.set(x,y,z)
+      this.player.reset()
+    }
+    this.movementHUD=new MovementHUD(this,this.listeners.signal)
+    this.controller.onDashEnd=()=>this.wave.start(this.player.model,this.physics.gravity.up)
+    this.controller.onImpact=e=>{
+      const power=Math.min(1.5,e.speed/18)
+      this.view.hit(power)
+      this.sound.tone(135,34,power*.12,.25)
+      this.wave.start(this.player.model,e.normal)
+      this.wave.position.copy(e.point).addScaledVector(e.normal,.08)
+      this.wave.scale.setScalar(Math.max(.13,power))
+    }
     this.input=new InputManager(this.renderer.gl.domElement,code=>this.handle(code),
       (x,y)=>this.view.look(x,y),()=>!this.paused,()=>this.sound.unlock())
     const options={signal:this.listeners.signal}
@@ -62,7 +89,11 @@ export class Game {
     if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1))-1)
     if (code==='KeyQ') this.shift(this.target)
     if (code==='KeyR') this.reset()
-    if (code==='KeyP') this.pause(!this.paused)
+    if (code==='KeyP'||code==='Escape') this.pause(!this.paused)
+    if(code==='KeyV')this.view.cycle()
+    if(code==='KeyT'&&this.lab)this.respawn()
+    if(code==='ShiftLeft'&&this.controller.dash(this.view,this.input.keys,this.physics.gravity.up))
+      this.sound.tone(840,58,.09,.32,'triangle')
     if (code==='F2') get('stats').click()
   }
 
@@ -84,16 +115,38 @@ export class Game {
 
   shift(index:number) {
     const {gravity}=this.physics
+    if(this.controller.shiftDelay||this.controller.state.locked)return
     const old=gravity.up.clone()
     if (!gravity.set(index)) return
     this.player.align()
+    this.controller.shifted()
     this.view.turn(old,gravity.up)
+    this.wave.scale.setScalar(1)
     this.hud.direction()
     this.wave.start(this.player.model,gravity.up)
     this.sound.play()
   }
 
+  respawn(){
+    this.input.clear()
+    this.controller.reset()
+    this.controller.state.set('RESPAWN',.14)
+    this.player.reset()
+    this.view.reset()
+    const axis=this.lab?.gravity??0
+    this.physics.gravity.set(axis)
+    if(this.lab){
+      const {x,y,z}=this.lab.checkpoint
+      this.player.body.position.set(x,y,z)
+    }
+    this.player.align()
+    if(axis)this.view.turn(new Vector3(0,1,0),this.physics.gravity.up)
+    this.hud.direction()
+  }
+
   reset() {
+    this.lab?.reset()
+    this.controller.reset()
     this.input.clear()
     this.physics.gravity.set(0)
     this.player.reset()
@@ -108,8 +161,16 @@ export class Game {
     const {physics,player}=this
     this.controller.move(player,physics.gravity.up,this.view.heading,this.input.keys,this.input.consumeJump())
     physics.step()
-    if (player.recover()) return
-    player.grounded=physics.collisions.grounded(player.body,physics.gravity.up,physics.world.contacts)
+    if (player.recover()||this.lab?.step(this.pos.copy(player.body.position),this.input.keys.size>0)){
+      this.respawn()
+      return
+    }
+    this.controller.after(player,physics)
+    this.wind-=config.step
+    if(this.controller.surf && this.wind<=0) {
+      this.sound.tone(62+this.controller.speed*3,55,.04,.26,'triangle')
+      this.wind=.16
+    }
   }
 
   draw(alpha:number,dt:number) {
@@ -118,8 +179,12 @@ export class Game {
     for(const object of this.physics.objects) object.sync(alpha)
     this.arena.update(dt)
     this.wave.update(dt)
+    const c=this.controller
+    this.motion.update(this.player.model,dt,!!c.remaining,c.surf)
+    this.view.boost=c.remaining?10:c.surf?Math.min(7,c.speed*.23):0
     this.target=this.view.update(this.player.model,this.physics.collisions,dt)
     this.hud.update(this.target,this.player,dt)
+    this.movementHUD.update(this,dt)
     this.renderer.gl.render(this.renderer.scene,this.view.camera)
   }
 

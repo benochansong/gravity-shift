@@ -6,6 +6,20 @@ export class ShiftSound {
     this.context ??= new AudioContext()
     if (this.context.state==='suspended') void this.context.resume()
   }
+  tone(from:number,to:number,volume=.06,duration=.18,type:OscillatorType='sine'){
+    const ctx=this.context
+    if(!ctx||!this.enabled)return
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime
+    osc.type=type
+    osc.frequency.setValueAtTime(from,t)
+    osc.frequency.exponentialRampToValueAtTime(to,t+duration)
+    gain.gain.setValueAtTime(.0001,t)
+    gain.gain.exponentialRampToValueAtTime(volume,t+.012)
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start()
+    osc.stop(t+duration+.01)
+  }
   play() {
     const ctx = this.context
     if (!ctx || !this.enabled) return
