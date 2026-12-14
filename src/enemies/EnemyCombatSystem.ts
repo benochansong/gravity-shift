@@ -102,10 +102,12 @@ export class EnemyCombatSystem {
       { g, time, level } = m,
       attack = e.attack
     if (e.rush > time && !e.struck && e.pos.distanceTo(m.player) < 2.7) {
-      if (m.perception.clear(e.pos, m.player)) m.damage.hurt(e.spec.damage * level.damage)
+      if (m.perception.clear(e.pos, m.player)) g.battle!.receive(e.spec.damage, 'impact', e)
       e.struck = true
       e.rush = 0
     }
+    if (e.rush > time && !e.struck)
+      m.g.battle!.dodge((p) => p.distanceTo(e.pos) < 2.7 && m.perception.clear(e.pos, p))
     if (!attack) return
     const cargo = e.cargo
     if (cargo) {
@@ -167,7 +169,14 @@ export class EnemyCombatSystem {
           m.player.clone().sub(e.pos).normalize().dot(direction) > 0.42 &&
           m.perception.clear(e.pos, m.player)
         )
-          m.damage.hurt(e.spec.damage * level.damage)
+          g.battle!.receive(e.spec.damage, 'impact', e)
+        else
+          g.battle!.dodge(
+            (p) =>
+              p.distanceTo(e.pos) < 3 &&
+              p.clone().sub(e.pos).normalize().dot(direction) > 0.42 &&
+              m.perception.clear(e.pos, p),
+          )
         break
       case 'slam':
       case 'pulse':
@@ -178,9 +187,10 @@ export class EnemyCombatSystem {
     }
   }
   pulse(e: EnemyBase, point: V, r: number) {
-    const { g, player, level } = this.m
+    const { g, player } = this.m
     if (player.distanceTo(point) < r && this.m.perception.clear(point, player))
-      this.m.damage.hurt(e.spec.damage * level.damage)
+      g.battle!.receive(e.spec.damage, 'gravity', e, true)
+    else g.battle!.dodge((p) => p.distanceTo(point) < r && this.m.perception.clear(point, p))
     for (const { body: b } of [g.player, ...g.physics.objects]) {
       if (!b.mass || b === e.body || g.advanced!.owns(b) || g.combat!.abilities.held?.body === b) continue
       const d = new V().copy(b.position).sub(point)
@@ -225,7 +235,7 @@ export class EnemyCombatSystem {
     s.model.position.copy(e.pos)
   }
   update() {
-    const { g, time, level } = this.m
+    const { g, time } = this.m
     for (const [b, t] of this.thrown)
       if (t < time || !b.world || g.advanced!.owns(b) || g.combat!.abilities.held?.body === b)
         this.thrown.delete(b)
@@ -241,7 +251,7 @@ export class EnemyCombatSystem {
       let nearest = Infinity
       const hit: { body?: Body } = {}
       g.physics.world.raycastAll(start, end, { skipBackfaces: true }, (r) => {
-        if (r.body && r.body !== e.body && r.distance < nearest) {
+        if (r.body && r.body.collisionFilterGroup !== 2 && r.body !== e.body && r.distance < nearest) {
           hit.body = r.body
           nearest = r.distance
         }
@@ -250,14 +260,16 @@ export class EnemyCombatSystem {
       if (b) {
         if (g.advanced!.shield.has(b)) {
           g.advanced!.shield.blocks++
+          g.battle!.defense(true)
           g.advanced!.effects.flash(p, 0x44ffff, 1.6)
           g.advanced!.audio.play('block')
         } else if (s.gravity) {
           this.pulse(e, p, 2.6)
           g.fields!.hostile(e.body, p, e.up.clone(), 2.6, 0.45)
-        } else if (b === g.player.body) this.m.damage.hurt(e.spec.damage * level.damage)
+        } else if (b === g.player.body) g.battle!.receive(e.spec.damage, 'energy', e)
         g.combat!.fx.hit(p.clone(), 1, 1)
       }
+      if (!b && !s.gravity) g.battle!.dodge((pos) => pos.distanceTo(p) < 0.49)
       if (b || s.range <= 0 || s.end <= time) {
         s.owner = undefined
         s.model.visible = false

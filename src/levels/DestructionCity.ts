@@ -1,3 +1,4 @@
+import { arenas } from '../mastery/CombatBalanceConfig'
 import * as T from 'three'
 import { zones as warZones } from '../enemies/EnemyConfig'
 import * as C from 'cannon-es'
@@ -31,6 +32,7 @@ export class DestructionCity extends TrainingOrbs {
     private scene: T.Scene,
     private physics: PhysicsWorld,
     readonly war = false,
+    readonly mastery = false,
   ) {
     super()
     this.physics.world.broadphase.useBoundingBoxes = true
@@ -154,9 +156,50 @@ export class DestructionCity extends TrainingOrbs {
         glow(this.scene, s === 1 ? 0xff8933 : 0x58eaff, 23 * s, 5.7, z, 7, 0.45)
       }
     }
-    this.label(this.war ? '07 / ' + warZones[this.zone] : '06  /  ' + cityZones[this.zone], 0, 13, -29.23, 21)
+    this.label(
+      this.mastery
+        ? '08 / ' + arenas[this.zone]
+        : this.war
+          ? '07 / ' + warZones[this.zone]
+          : '06  /  ' + cityZones[this.zone],
+      0,
+      13,
+      -29.23,
+      21,
+    )
   }
   private warzone() {
+    if (this.mastery) {
+      this.scene.background = new T.Color(0x100c27)
+      for (const sign of [-1, 1]) {
+        for (const y of [3, 7, 11, 15, 19, 23]) {
+          box(this.group, this.amber, sign * 29.36, y, 0, 0.12, 0.07, 56)
+          box(this.group, this.neon, sign * 16, y, -29.24, 12, 0.06, 0.09)
+        }
+        if (!this.zone) {
+          for (let i = 0; i < 3; i++) {
+            const mass = [12, 55, 140][i]
+            this.ball(sign * (2.6 + i * 3), 4, mass)
+            this.label(mass + ' KG', sign * (2.6 + i * 3), 1.8, 3.4, 2.3)
+          }
+          this.node('계측 표적', 'reinforced', 'machine', [sign * 6, 2, -2], [3, 4, 0.7], 10)
+        }
+        if (this.zone === 2 || this.zone === 4) {
+          const support = this.node(
+            '실험 기둥',
+            'concrete',
+            'column',
+            [sign * 7, 2.5, -2],
+            [1, 5, 1],
+            8,
+            'bay' + sign,
+          )
+          this.node('낙하 실험판', 'steel', 'platform', [sign * 7, 5.3, -2], [7, 0.6, 6], 10, 'bay' + sign, [
+            support,
+          ])
+        }
+      }
+    }
     for (const s of [-1, 1]) {
       for (let i = 0; i < 4; i++) this.ball(s * (3.4 + i * 1.55), 9 - (i % 2) * 2)
       for (let i = 0; i < 3; i++) {

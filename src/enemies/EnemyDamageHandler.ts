@@ -1,3 +1,5 @@
+import type { Motion, DamageKind } from '../mastery/DamageSystem'
+import { balance as cfg } from '../mastery/CombatBalanceConfig'
 import { Body } from 'cannon-es'
 import { Vector3 as V } from 'three'
 import { DestructibleObject } from '../destruction/DestructibleObject'
@@ -6,17 +8,18 @@ import type { EnemyBase } from './EnemyBase'
 import type { EnemyManager } from './EnemyManager'
 import { skills } from './EnemyConfig'
 export class EnemyDamageHandler {
-  health = 100
+  health = cfg.player.hp
   taken = 0
   until = 0
   constructor(private m: EnemyManager) {}
-  hurt(amount: number) {
+  hurt(amount: number, cooldown = 0.32) {
     const m = this.m
     if (m.god || m.done || this.health <= 0 || m.time < this.until) return false
     const loss = Math.min(this.health, Math.max(1, Math.round(amount)))
     this.health -= loss
     this.taken += loss
-    this.until = m.time + 0.46
+    this.until = m.time + cooldown
+    m.g.battle?.hurt()
     m.g.view.hit(0.48)
     m.g.sound.tone(145, 46, 0.08, 0.16)
     return true
@@ -36,12 +39,21 @@ export class EnemyDamageHandler {
     e.interrupt()
     e.disable = this.m.time + 0.65
   }
-  hit(e: EnemyBase, amount: number, key: string, point?: V, source?: Source) {
+  hit(
+    e: EnemyBase,
+    amount: number,
+    key: string,
+    point?: V,
+    source?: Source,
+    motion?: Motion,
+    kind?: DamageKind,
+  ) {
     const { m } = this,
       { g, time } = m
-    if (e.dead || m.done || (e.hits.get(key) ?? -1) > time) return false
-    for (const [k, t] of e.hits) if (t <= time) e.hits.delete(k)
-    e.hits.set(key, time + (key.startsWith('contact') ? 0.4 : 5))
+    const started = performance.now()
+    const ev = g.battle!.enemy(e, amount, key, point, source, motion, kind)
+    if (!ev) return false
+    let broken = false
     const p = point ?? e.pos
     if (e.kind === 'Guardian' && point) {
       const d = p.clone().sub(e.pos),
@@ -50,43 +62,53 @@ export class EnemyDamageHandler {
       const plate = Math.abs(side) > 0.66 ? (side < 0 ? 2 : 3) : d.dot(e.forward) < 0 ? 1 : 0
       if (height > -0.38 && height < 1.08) {
         const prev = e.plates[plate]
-        e.plates[plate] = Math.max(0, prev - amount)
-        amount *= prev ? 1.22 : 1.65
+        e.plates[plate] = Math.max(0, prev - (motion ? ev.raw : amount))
+
         if (prev && !e.plates[plate]) {
           e.resist = Math.max(0.1, e.resist - (plate === 1 ? 0.23 : 0.1))
           g.fields!.register(e.body, e.resist)
-          e.disable = time + 0.5
+          broken = true
           this.parts(e, 2, p)
         }
-      } else amount *= 0.68
+      }
     }
     if (e.anchored) {
-      e.mount -= amount
-      amount *= 0.6
-      if (e.mount <= 0) this.detach(e)
+      e.mount -= (motion ? ev.raw : amount) * ev.weak
+      if (e.mount <= 0) {
+        this.detach(e)
+        broken = true
+      }
     }
-    e.hp = Math.max(0, e.hp - Math.max(1, Math.round(amount)))
+    e.hp -= ev.final
+    amount = ev.final
     e.blink = time + 0.14
+    if (!g.combat!.fx.reduced && time >= e.effects.freeze)
+      e.effects.freeze =
+        time +
+        (ev.ability === 'collapse'
+          ? 0.12
+          : ev.ability === 'burst'
+            ? 0.09
+            : ev.critical
+              ? 0.07
+              : motion && amount >= 31
+                ? 0.05
+                : 0.025)
     e.lastHit = key
-    if (amount >= 6 && !e.anchored) {
-      e.stagger = time + Math.min(0.85, 0.13 + amount * 0.009)
-      if (amount > 18 || e.kind === 'Drone') e.interrupt()
-    }
+    g.battle!.scored(e, ev, broken)
     g.combat!.fx.hit(p, amount > 40 ? 3 : 1, 1)
+    g.battle!.damage.ms += performance.now() - started
     if (e.hp) return false
     e.enter('DEAD', time)
     e.interrupt()
     m.kills++
-    g.combat!.abilities.impact.score += Math.round(e.max * 3)
-    if (!key.startsWith('contact') && source && !g.advanced!.collapse.running)
-      g.advanced!.gauge.hit(source, 2, true, false)
     m.fx.sound(e, 'death')
     g.advanced!.effects.flash(e.pos, e.spec.color, e.radius * 2.5)
-    this.parts(e, e.spec.parts)
+    this.parts(e, e.spec.parts, e.pos, source)
     m.waves.lastKill = time
     return true
   }
-  parts(e: EnemyBase, count: number, center = e.pos) {
+  parts(e: EnemyBase, count: number, center = e.pos, source?: Source) {
     const r = count === 2 ? 0.32 : e.radius * 0.93
     const node = new DestructibleObject(
       -e.id,
@@ -101,6 +123,7 @@ export class EnemyDamageHandler {
     )
     node.prior = {
       id: 'robot-' + e.id,
+      source: source?.ability === 'collapse' ? source : undefined,
       amount: 120,
       point: center.clone(),
       depth: 0,
@@ -125,9 +148,10 @@ export class EnemyDamageHandler {
       const offset = ally.pos.clone().sub(e.pos)
       if (ally !== e && (offset.dot(incoming) < 0 || offset.length() > 4)) continue
       if (!ally.hits.has('reflect' + source.id)) {
+        for (const [k, t] of ally.hits) if (t <= m.time) ally.hits.delete(k)
         ally.hits.set('reflect' + source.id, m.time + 1)
         ally.lastHit = 'reflect' + source.id
-        m.damage.hurt(8 * m.level.damage)
+        m.g.battle!.receive(10, 'gravity', ally, false, undefined, 'reflect' + source.id)
         const v = m.g.player.body.velocity
         v.x += incoming.x * 6
         v.y += incoming.y * 6
@@ -146,7 +170,7 @@ export class EnemyDamageHandler {
     }
     this.hit(
       e,
-      (wave ? 32 + power * 95 : 36) * factor * (1 - e.resist * 0.72 + 0.6 * Number(e.anchored)),
+      (wave ? cfg.damage.wave + (cfg.damage.fullWave - cfg.damage.wave) * power : cfg.damage.push) * factor,
       'direct' + source.id,
       point,
       source,

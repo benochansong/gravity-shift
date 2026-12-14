@@ -37,6 +37,7 @@ export class EnvironmentCombatSystem {
     if (!src || !this.g.combat!.left) return
     this.score += points
     this.impact.score += points
+    if (this.g.battle) return
     const a = this.g.advanced!
     if (src.ability !== 'collapse' && !a.collapse.running && charge && !a.gauge.full) {
       a.gauge.value = Math.min(100, a.gauge.value + charge)
@@ -49,6 +50,10 @@ export class EnvironmentCombatSystem {
     this.combos.add(name)
     this.last = name + '  +' + cfg.bonus[i]
     this.until = this.now + 2.5
+    if (this.g.battle) {
+      this.g.battle.legacy(name, cfg.bonus[i], src)
+      return
+    }
     this.add(cfg.bonus[i], src, src.ability === 'collapse' ? 0 : 8)
   }
   remove(n: Node, large: boolean, chain: boolean) {
@@ -56,6 +61,7 @@ export class EnvironmentCombatSystem {
       src = hit.source
     if (this.rewarded.has(n.id)) return
     this.rewarded.add(n.id)
+    this.g.battle?.destroy(n, large)
     if (n.detached) this.detached++
     else this.destroyed++
     if (!src) {
@@ -109,7 +115,7 @@ export class EnvironmentCombatSystem {
     if (this.attacksPaid.has(event)) return
     this.attacksPaid.add(event)
     if (robot || (this.g.destruction!.fixed.has(other) && !this.g.destruction!.fixed.get(other)!.protected)) {
-      this.add(cfg.points.debris, src)
+      if (!this.g.battle || !robot) this.add(cfg.points.debris, src)
       this.attacks++
     }
     if (f.whole && f.upward && robot && b.position.y > f.center.y + 0.5) this.combo(1, src)

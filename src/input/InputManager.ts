@@ -31,7 +31,13 @@ export class InputManager {
         const code = e.code
         if (!active() && !['KeyP', 'F2'].includes(code)) return
         // Do not let the same Escape press cancel the dialog that the game just opened.
-        if (code === 'Space' || code === 'F2' || code === 'Escape') e.preventDefault()
+        if (
+          (code === 'Tab' && !!document.getElementById('master-panel')) ||
+          code === 'Space' ||
+          code === 'F2' ||
+          code === 'Escape'
+        )
+          e.preventDefault()
         unlock()
         this.keys.add(code)
         if (code === 'Space') this.jump = true

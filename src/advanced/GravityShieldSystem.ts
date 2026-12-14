@@ -24,6 +24,11 @@ export class GravityShieldSystem extends OrbitalObjectManager {
     if (this.cooldown) return false
     this.collect()
     if (!this.slots.size) return false
+    if (this.g.battle && !this.g.battle.energy.pay('shield')) {
+      this.slots.clear()
+      return false
+    }
+    this.g.battle?.shield()
     this.remaining = cfg.lifetime
     this.g.advanced!.combos.arm()
     this.g.advanced!.audio.play('shield')
@@ -31,7 +36,8 @@ export class GravityShieldSystem extends OrbitalObjectManager {
   }
   release() {
     if (this.hold < 0 || !this.active) return
-    const fired = this.charge >= 1
+    const fired =
+      this.charge >= 1 && this.slots.size > 0 && (!this.g.battle || this.g.battle.energy.pay('volley'))
     if (fired) this.volley()
     this.stop(fired)
   }
@@ -52,6 +58,7 @@ export class GravityShieldSystem extends OrbitalObjectManager {
       launch(b, v, src, this.g)
     })
     if (sorted.length) {
+      this.g.battle?.mark('volley', 0, src.id, src)
       advanced!.combos.fired(src)
       this.g.destruction?.combat.volley(src, sorted)
       advanced!.audio.play('volley')
@@ -91,6 +98,12 @@ export class GravityShieldSystem extends OrbitalObjectManager {
       if (!b) continue
       const other = b === c.bi ? c.bj : c.bi
       if (this.has(other) || other === this.g.player.body) continue
+      if (this.g.enemies?.combat.thrown.delete(other)) {
+        this.blocks++
+        this.g.battle?.defense(true)
+        other.velocity.scale(0.16, other.velocity)
+        advanced!.audio.play('block')
+      }
       if (lab!.incoming.delete(other)) {
         this.blocks++
         combat!.abilities.impact.score += advancedConfig.blockScore

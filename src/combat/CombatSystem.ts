@@ -1,3 +1,4 @@
+import { arenas } from '../mastery/CombatBalanceConfig'
 import type { Game } from '../core/Game'
 import { config } from '../config/GameConfig'
 import { get } from '../ui/HUD'
@@ -78,7 +79,7 @@ export class CombatSystem {
       .slice(0, g.city ? cityZones.length : g.apocalypseLab ? apocalypseZones.length : zones.length)
       .map(
         ([id, title], i) =>
-          `<button data-zone="${i}">${id} · ${g.city?.war ? warZones[i] : g.city ? cityZones[i] : g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
+          `<button data-zone="${i}">${id} · ${g.city?.mastery ? arenas[i] : g.city?.war ? warZones[i] : g.city ? cityZones[i] : g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
       )
       .join('')
     get('training')
@@ -145,7 +146,7 @@ export class CombatSystem {
   before() {
     const dt = config.step
     this.slow -= dt
-    this.g.loop.timeScale = this.slow > 0 ? 0.38 : 1
+    this.g.loop.timeScale = this.g.battle?.noSlow ? 1 : this.slow > 0 ? 0.38 : (this.g.battle?.speed ?? 1)
     this.abilities.step(dt)
     this.abilities.impact.capture(dt)
   }

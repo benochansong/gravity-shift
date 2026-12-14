@@ -43,7 +43,12 @@ export class AbilityManager {
     this.drop()
   }
   private drop() {
-    if (this.held) this.cooldown.pull = cfg.pull.cooldown
+    if (this.held) {
+      this.cooldown.pull = cfg.pull.cooldown
+      const m = this.g.enemies,
+        e = m?.units.get(this.held.body)
+      if (e && m) e.effects.lastPull = m.time + 1.35
+    }
     this.held = undefined
   }
   action(code: string) {
@@ -61,6 +66,13 @@ export class AbilityManager {
       if (!o || t.blocked || !t.available(o) || !t.light(o) || this.g.advanced?.owns(o.body)) return
       this.charging = false
       this.chargeTime = this.holdTime = 0
+      const e = this.g.enemies?.units.get(o.body)
+      if (
+        this.g.battle &&
+        (this.g.battle.energy.value <= 0 || (e && e.effects.lastPull > this.g.enemies!.time))
+      )
+        return
+      this.g.battle?.pull(o.body)
       this.held = o
       o.body.wakeUp()
       this.impact.sources.delete(o.body)
@@ -90,9 +102,11 @@ export class AbilityManager {
     this.target.aim()
     const push = type === 'push',
       power = push ? 1 : this.charge
+    if (this.g.battle && !this.g.battle.energy.pay(type, power)) return
     const range = push ? cfg.push.range : T.MathUtils.lerp(cfg.wave.min, cfg.wave.range, power)
     const hits = this.target.hits(range, cfg[type].targets, push)
     const source = this.impact.source(type)
+    source.power = power
     this.direction.copy(this.target.direction)
     for (const { o, d } of hits) {
       const dir = this.delta.copy(o.body.position).sub(this.g.player.body.position).normalize()
@@ -125,7 +139,13 @@ export class AbilityManager {
     this.onCast?.(type, power)
   }
   private launch(o: PhysicsObject) {
-    if (this.cooldown.throw) return
+    if (
+      this.cooldown.throw ||
+      !o.body.world ||
+      !this.target.available(o) ||
+      (this.g.battle && !this.g.battle.energy.pay('throw'))
+    )
+      return
     this.g.view.camera.getWorldDirection(this.direction)
     const v = o.body.velocity
     const speed = cfg.throw.speed * T.MathUtils.clamp(Math.pow(28 / o.body.mass, 0.22), 0.56, 1.42)
@@ -138,6 +158,7 @@ export class AbilityManager {
     o.body.applyImpulse(this.force)
     o.recover()
     const source = this.impact.source('throw')
+    this.g.battle?.launch(o.body, source)
     this.impact.sources.set(o.body, source)
     this.g.fields?.combos?.attack(o.body, source, 1)
     this.drop()

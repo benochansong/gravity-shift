@@ -1,3 +1,4 @@
+import { CombatManager } from '../mastery/CombatManager'
 import { Renderer } from './Renderer'
 import { EnemyManager } from '../enemies/EnemyManager'
 import { DestructionCity } from '../levels/DestructionCity'
@@ -32,10 +33,11 @@ export class Game {
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
   readonly city =
-    this.map === 'city' || this.map === 'warzone'
-      ? new DestructionCity(this.renderer.scene, this.physics, this.map === 'warzone')
+    this.map === 'city' || this.map === 'warzone' || this.map === 'mastery'
+      ? new DestructionCity(this.renderer.scene, this.physics, this.map !== 'city', this.map === 'mastery')
       : null
   readonly enemies?: EnemyManager
+  readonly battle?: CombatManager
   readonly destruction?: DestructionSystem
   readonly apocalypseLab =
     this.city ?? (this.map === 'apocalypse' ? new ApocalypseLab(this.renderer.scene, this.physics) : null)
@@ -99,7 +101,10 @@ export class Game {
       this.controller.specialKeys = true
       this.advanced = new GravityAbilityCoordinator(this)
       if (this.city) this.destruction = new DestructionSystem(this, this.city)
-      if (this.city?.war) this.enemies = new EnemyManager(this, this.listeners.signal)
+      if (this.city?.war) {
+        this.enemies = new EnemyManager(this, this.listeners.signal)
+        this.battle = new CombatManager(this, this.listeners.signal)
+      }
     }
     const options = { signal: this.listeners.signal }
     const resize = () => this.renderer.resize(this.view.camera)
@@ -130,6 +135,7 @@ export class Game {
     toggle('stats', (v) => {
       get('debug').hidden = !v
       this.enemies?.debug(v)
+      this.battle?.hud.debug(v)
     })
     get('pause').addEventListener('click', () => this.pause(true), options)
     get('settings').addEventListener('click', () => this.pause(true, true), options)
@@ -155,7 +161,8 @@ export class Game {
   }
 
   private handle(code: string) {
-    if (this.enemies?.action(code)) return
+    if (this.enemies?.done && code === 'Escape') return
+    if (this.battle?.hud.action(code) || this.enemies?.action(code)) return
     if (/^(Digit|Numpad)[1-6]$/.test(code)) this.shift(Number(code.at(-1)) - 1)
     if (code === 'KeyQ') this.shift(this.city ? this.physics.collisions.aim(this.view.camera) : this.target)
     if (code === 'KeyR') this.reset()
@@ -163,7 +170,13 @@ export class Game {
     if (code === 'KeyV') this.view.cycle()
     if (code === 'KeyT' && (this.lab || this.destruction?.escape.enabled)) this.respawn()
     if (code === 'KeyN' && this.fieldLab?.zone === 4) this.fieldLab.select(4, (this.fieldLab.puzzle % 5) + 1)
-    if (code === 'ShiftLeft' && this.controller.dash(this.view, this.input.keys, this.player.up)) {
+    if (
+      code === 'ShiftLeft' &&
+      (!this.battle || this.battle.energy.can('dash')) &&
+      this.controller.dash(this.view, this.input.keys, this.player.up)
+    ) {
+      this.battle?.energy.pay('dash')
+      this.battle?.dash()
       this.fields?.combos?.dashed()
       this.advanced?.combos.dashed()
       this.destruction?.combat.dash()
@@ -202,7 +215,10 @@ export class Game {
     const { gravity } = this.physics
     if (this.controller.shiftDelay || this.controller.state.locked) return
     const old = gravity.up.clone()
+    if (index < 0 || index >= 6 || gravity.index === index || (this.battle && !this.battle.energy.shift()))
+      return
     if (!gravity.set(index)) return
+    this.battle?.shift(old.dot(gravity.up) < -0.99)
     if (this.enemies) this.enemies.group.shifted++
     if (old.dot(gravity.up) < -0.99) {
       this.fields?.combos?.reversed()
@@ -257,6 +273,7 @@ export class Game {
     this.wave.visible = false
     this.motion.reset()
     this.enemies?.reset()
+    this.battle?.reset()
     this.player.suit.action = ''
     this.player.suit.crouch = this.player.suit.strike = 0
     this.hud.direction()
@@ -279,6 +296,7 @@ export class Game {
       this.input.consumeJump(),
       this.view.camera.quaternion,
     )
+    this.battle?.before()
     this.enemies?.before()
     this.combat?.before()
     const start = this.enemies ? performance.now() : 0
@@ -322,6 +340,7 @@ export class Game {
     this.advanced?.draw(dt)
     this.destruction?.draw(dt)
     this.enemies?.draw(dt)
+    this.battle?.hud.update(dt)
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 

@@ -70,7 +70,7 @@ export class AdvancedCombos {
       this.g.combat!.abilities.impact.valid(this.burst)
     ) {
       this.flipped = true
-      if (this.burst.count) this.grant(3)
+      if (this.burst.count) this.grant(3, this.burst)
     }
     this.flip = this.now
   }
@@ -98,24 +98,26 @@ export class AdvancedCombos {
     this.awarded.delete(5)
     this.total = this.sequence && this.a.collapse.inherited.size > 0
   }
-  private grant(i: number) {
+  private grant(i: number, src?: Source) {
     if (this.awarded.has(i)) return
     this.awarded.add(i)
     this.awards.push(names[i])
     this.last = names[i]
     this.until = this.now + 2
-    this.g.combat!.abilities.impact.score += cfg.comboScore
+    if (this.g.battle) {
+      if (src) this.g.battle.legacy(names[i], cfg.comboScore, src)
+    } else this.g.combat!.abilities.impact.score += cfg.comboScore
   }
   hit(src: Source) {
     const n = this.awards.length
     if (src === this.burst) {
-      if (this.a.hole.compressed) this.grant(0)
-      if (this.zero) this.grant(2)
-      if (this.flipped) this.grant(3)
+      if (this.a.hole.compressed) this.grant(0, src)
+      if (this.zero) this.grant(2, src)
+      if (this.flipped) this.grant(3, src)
     }
-    if (src === this.volley && this.cannon) this.grant(1)
-    if (this.volley?.count && src.id === this.waveId) this.grant(4)
-    if (src.ability === 'collapse' && this.total) this.grant(5)
+    if (src === this.volley && this.cannon) this.grant(1, src)
+    if (this.volley?.count && src.id === this.waveId) this.grant(4, src)
+    if (src.ability === 'collapse' && this.total) this.grant(5, src)
     return n !== this.awards.length
   }
 }

@@ -7,7 +7,9 @@ import { combatConfig as cfg, type Ability } from './CombatConfig'
 
 export type Source = {
   id: number
-  ability: Ability | 'local' | 'crush' | 'hole' | 'burst' | 'shield' | 'collapse'
+  root?: number
+  power?: number
+  ability: Ability | 'dash' | 'zero' | 'shift' | 'local' | 'crush' | 'hole' | 'burst' | 'shield' | 'collapse'
   credited: number
   expires: number
   count: number
@@ -94,6 +96,9 @@ export class ImpactSystem {
     this.before.get(a)!.vsub(this.before.get(b)!, this.relative)
     return this.relative.dot(normal)
   }
+  get relativeSpeed() {
+    return this.relative.length()
+  }
   resolve() {
     const touching = new Set<string>()
     for (const { bi: a, bj: b, ni, ri, enabled } of this.g.physics.world.contacts) {
@@ -132,9 +137,10 @@ export class ImpactSystem {
       if (['hole', 'burst', 'shield', 'collapse'].includes(src.ability))
         points = Math.min(advancedConfig.scoreCap - src.credited, points)
       src.credited += points
-      this.score += points
+      if (!this.g.battle) this.score += points
+      else this.g.battle.chain(src)
       const chain = src.count >= 2 ? chains[Math.min(4, src.count - 2)] + ' ×' + src.count : ''
-      this.last = ranks[rank] + ' +' + points + '  ' + chain
+      this.last = this.g.battle ? chain : ranks[rank] + ' +' + points + '  ' + chain
       this.lastUntil = this.time + 1.6
       const point = new Vector3().copy(a.position).add(ri)
       this.recent = {

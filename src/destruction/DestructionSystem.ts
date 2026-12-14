@@ -46,7 +46,9 @@ export class DestructionSystem {
     this.effects = new DestructionEffects(this)
   }
   hit(n: Node, hit: Hit) {
+    const before = n.hp
     if (!this.g.combat!.left || !damage(n, hit)) return
+    this.g.battle?.structure(n, hit, before - n.hp)
     this.effects.hit(n, hit.point, false)
     if (n.hp === 0) this.broken.push(n)
     else {
@@ -67,7 +69,11 @@ export class DestructionSystem {
       const attenuation =
         (1 - (0.68 * d) / radius) *
         (1 - 0.55 * n.spec.resistance) *
-        (source.ability === 'collapse' && deck ? 0.18 : 1)
+        (source.ability === 'collapse' && deck
+          ? 0.18
+          : this.g.battle && source.ability === 'burst' && n.role === 'platform' && n.supports.size
+            ? 0.15
+            : 1)
       this.hit(n, {
         id: 'area-' + source.id,
         source,

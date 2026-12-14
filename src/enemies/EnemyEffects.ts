@@ -1,3 +1,4 @@
+import { arenas, balance } from '../mastery/CombatBalanceConfig'
 import * as T from 'three'
 import { get } from '../ui/HUD'
 import type { EnemyManager } from './EnemyManager'
@@ -55,7 +56,9 @@ export class EnemyEffects {
     signal: AbortSignal,
   ) {
     document.body.classList.add('warzone')
-    document.querySelector('header small')!.textContent = 'GRAVITY WARZONE'
+    document.querySelector('header small')!.textContent = m.g.city!.mastery
+      ? 'GRAVITY COMBAT MASTERY'
+      : 'GRAVITY WARZONE'
     document.querySelector('#vitals .note')!.textContent = '에너지 시험 표시 · R 재시작'
     for (const id of ['intel', 'warning', 'telemetry']) {
       const el = document.createElement('div')
@@ -123,7 +126,7 @@ export class EnemyEffects {
     root.visible = this.frustum.intersectsSphere(this.sphere)
     if (root.visible) {
       for (const child of root.children) child.visible = child.name === 'far' ? far : !far
-      if (!far) {
+      if (!far && time >= e.effects.freeze) {
         if (!close) for (const child of root.children) if (child instanceof T.Sprite) child.visible = false
         const walk = e.steer.length() * (e.grounded ? 1 : 0),
           swing = Math.sin(time * e.spec.speed * 2.3) * walk
@@ -242,8 +245,7 @@ export class EnemyEffects {
     if ((this.next -= dt) > 0 && dt && !m.done) return
     this.next = 0.045
     const zone = g.city!.zone,
-      impact = g.combat!.abilities.impact,
-      q = g.advanced!.gauge
+      impact = g.combat!.abilities.impact
     const list = [...m.units.values()].sort(
       (a, b) => a.pos.distanceToSquared(player) - b.pos.distanceToSquared(player),
     )
@@ -254,14 +256,16 @@ export class EnemyEffects {
     const line = w.challenge
       ? 'WAVE ' +
         w.number +
-        ' / 10　' +
+        (g.battle!.timed ? '　' + Math.max(0, balance.duration - time).toFixed(1) + 's　' : ' / 10　') +
         (w.next > time ? '준비 ' + (w.next - time).toFixed(1) + 's' : '최고 ' + w.best)
-      : 'G 구역 변경　J 생존전'
+      : g.city!.mastery
+        ? 'G 구역 변경　J 300초 도전'
+        : 'G 구역 변경　J 생존전'
     get('race').innerHTML =
       '<strong>' +
       'ABCDEF'[zone] +
       ' / ' +
-      zones[zone] +
+      (g.city!.mastery ? arenas : zones)[zone] +
       '</strong>　' +
       m.level.name +
       '<br>' +
@@ -374,37 +378,5 @@ export class EnemyEffects {
             (e.path[0]?.links.length ?? 0)
           : '') +
         '\nDEL 조준 제거 · ⌫ 전체 · K 무적\nU 충전 · PgUp/Dn 웨이브'
-    if (m.done) {
-      get('phase').textContent = ''
-      const summary = get('summary')
-      summary.hidden = false
-      summary.innerHTML =
-        m.done +
-        '　' +
-        m.level.name +
-        '　' +
-        (m.practice || q.debug ? '연습 · 기록 제외' : '') +
-        '<h2>' +
-        (d.health ? (d.taken < 100 ? 'S' : 'A') : w.number > 5 ? 'B' : 'C') +
-        '　' +
-        m.score +
-        ' PTS</h2>WAVE ' +
-        w.number +
-        ' / 10　처치 ' +
-        m.kills +
-        '　' +
-        time.toFixed(1) +
-        '초　피해 ' +
-        d.taken +
-        '<br>최대 연쇄 ' +
-        impact.bestChain +
-        '　환경 ' +
-        g.destruction!.combat.score +
-        '　궁극기 ' +
-        q.uses +
-        '<br>최고 ' +
-        w.best +
-        '　<kbd>R</kbd> 재도전'
-    }
   }
 }

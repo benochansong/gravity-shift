@@ -117,9 +117,11 @@ export abstract class GravityVolume {
   }
   protected abstract release(): void
   protected eject(bodies: Body[], power: number) {
+    const root = this.source?.id
     const source = (this.source = this.g.combat!.abilities.impact.source(
       this.kind === 'hole' ? 'burst' : 'collapse',
     ))
+    source.root = root
     this.releases++
     for (const b of bodies) {
       const v = this.delta.copy(b.position).sub(this.focus)

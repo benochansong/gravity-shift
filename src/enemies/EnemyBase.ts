@@ -1,3 +1,4 @@
+import { StatusEffects } from '../mastery/StatusEffects'
 import { Vector3 as V } from 'three'
 import type { Body } from 'cannon-es'
 import type { PhysicsObject } from '../objects/PhysicsObject'
@@ -37,6 +38,7 @@ export class EnemyStateMachine {
   }
 }
 export class EnemyBase extends EnemyStateMachine {
+  readonly effects = new StatusEffects()
   readonly spec
   readonly body
   readonly max

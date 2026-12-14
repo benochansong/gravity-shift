@@ -130,14 +130,7 @@ export class EnemyController {
     const captured =
       g.combat!.abilities.held === e.object || kind === 'hole' || kind === 'collapse' || kind === 'crush'
     e.gravity.copy(resolver.effective(b, g.physics.world.gravity))
-    if (kind === 'crush' && field)
-      m.damage.hit(
-        e,
-        65 + 100 * field.power,
-        'crush' + field.id,
-        undefined,
-        g.combat!.abilities.impact.sources.get(b),
-      )
+    g.battle!.field(e)
     if (e.dead) return
     if (captured || e.disable > time || e.stagger > time || m.mode === 1) {
       e.interrupt()
@@ -206,7 +199,7 @@ export class EnemyController {
                     : e.plan,
       time,
     )
-    if (e.anchored || m.mode === 2) return
+    if (e.anchored || m.mode === 2 || e.effects.lock > time) return
     if (rushing) {
       const speed = e.kind === 'Assassin' ? skills.dash : 11
       v.copy(e.aim).sub(e.pos).normalize().multiplyScalar(speed)

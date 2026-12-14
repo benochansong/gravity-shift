@@ -157,6 +157,7 @@ export class GravityFieldManager {
       (kind === 'local' && !dir.lengthSq())
     )
       return
+    if (this.g.battle && !this.g.battle.energy.pay(kind, power)) return
     const spec = cfg[kind]
     const same = this.fields.filter((f) => !f.hostile && f.kind === kind)
     if (same.length >= spec.limit) this.remove(same.reduce((a, b) => (a.id < b.id ? a : b)))

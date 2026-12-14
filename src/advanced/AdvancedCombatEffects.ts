@@ -245,9 +245,10 @@ export class AdvancedCombatEffects {
             ? 'GRAVITY COLLAPSE READY'
             : ''
     this.message.classList.toggle('charged', ready && !c.fx.reduced)
-    if (combos.until > combos.now) get('combo').textContent = combos.last + '　+' + cfg.comboScore
+    if (!g.battle && combos.until > combos.now)
+      get('combo').textContent = combos.last + '　+' + cfg.comboScore
     this.result.hidden = !!c.left
-    if (!c.left)
+    if (!c.left && !g.battle)
       this.result.innerHTML = `APOCALYPSE CHALLENGE<h2>${impact.score} PTS</h2>최고 ${c.best}　최대 연쇄 ${impact.bestChain}<br>차단 ${s.blocks}　콤보 ${combos.awards.length}　궁극기 ${q.uses}<br>${q.debug ? '디버그 기록 제외　' : ''}<kbd>R</kbd> 재도전`
   }
 }

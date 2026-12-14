@@ -16,7 +16,7 @@ export class BlackHoleSystem extends GravityVolume {
     }
     if (this.cooldown) return false
     const aim = this.g.fields!.targeting.aim('local', cfg.range, cfg.depth)
-    if (!aim.valid) return false
+    if (!aim.valid || (this.g.battle && !this.g.battle.energy.pay('hole'))) return false
     this.center.copy(aim.point).addScaledVector(aim.normal, 1.5)
     if (!aim.surface && !aim.depth) {
       const up = this.g.player.up

@@ -1,3 +1,4 @@
+import { balance as cfg } from '../mastery/CombatBalanceConfig'
 import { Vector3 as V } from 'three'
 import type { Body } from 'cannon-es'
 import type { Game } from '../core/Game'
@@ -76,7 +77,7 @@ export class EnemyManager {
       (event) => {
         const h = (event as CustomEvent<EnvironmentalDamageEvent>).detail
         if (h.target === g.player.body.id) {
-          if (h.speed > 5 || h.energy) this.damage.hurt(Math.min(28, Math.sqrt(h.mass) * h.speed * 0.27))
+          if (h.energy) g.battle!.receive(25, 'environment')
         } else if (h.energy) {
           for (const e of this.units.values())
             if (e.body.id === h.target) this.damage.hit(e, 26, 'core' + h.structure)
@@ -106,7 +107,9 @@ export class EnemyManager {
       if (e.pos.distanceTo(p) <= r && this.perception.clear(p, e.pos))
         this.damage.hit(
           e,
-          (s.ability === 'collapse' ? 450 : 200) * (1 - e.resist * 0.32),
+          s.ability === 'collapse'
+            ? cfg.damage.collapse
+            : cfg.damage.burst + (cfg.damage.fullBurst - cfg.damage.burst) * this.g.advanced!.hole.power,
           'blast' + s.id,
           undefined,
           s,
@@ -183,7 +186,8 @@ export class EnemyManager {
   }
   finish(success: boolean) {
     if (this.done) return
-    this.done = success ? 'WARZONE CLEAR' : 'SYSTEM DOWN'
+    this.done = success ? (this.g.battle!.timed ? 'GRAVITY GOD CHALLENGE' : 'WARZONE CLEAR') : 'SYSTEM DOWN'
+    this.g.battle!.finish(success)
     this.waves.save()
     this.g.combat!.cancel()
     this.g.advanced!.stop()
@@ -215,7 +219,14 @@ export class EnemyManager {
     this.suppressed = jam(this.player)
     for (const e of this.units.values()) {
       if (e.dead) continue
-      g.fields!.register(e.body, Math.min(e.anchored ? 1 : 0.9, e.resist + (jam(e.pos) ? 0.16 : 0)))
+      g.fields!.register(
+        e.body,
+        Math.min(
+          e.anchored ? 1 : 0.9,
+          Math.max(0, e.resist - (e.effects.weak > this.time && !e.anchored ? 0.22 : 0)) +
+            (jam(e.pos) ? 0.16 : 0),
+        ),
+      )
       this.controller.step(e)
       e.grounded = false
     }
@@ -235,30 +246,19 @@ export class EnemyManager {
       if (a && a.up.dot(ni) < -0.55) a.grounded = true
       if (b && b.up.dot(ni) > 0.55) b.grounded = true
       const speed = impact.normalSpeed(bi, bj, ni)
-      if (speed < 5) continue
-      if (player && this.combat.thrown.delete(player)) this.damage.hurt(18 * this.level.damage)
-      if (speed > 9 && this.time > this.nextNoise && (impact.sources.has(bi) || impact.sources.has(bj))) {
+      if (speed > 9 && this.time > this.nextNoise) {
         this.nextNoise = this.time + 0.18
         this.perception.hear(new V().copy(bi.position).add(c.ri), 17)
       }
-      if (!a && !b) continue
-      const src = impact.sources.get(bi) ?? impact.sources.get(bj)
-      const point = new V().copy(bi.position).add(c.ri)
-      const apply = (e: EnemyBase, other: Body) => {
-        if (other === g.player.body || (!other.mass && !src) || e.dead) return
-        const force = Math.sqrt(Math.min(400, other.mass || e.spec.mass)) * speed
-        const amount = Math.min(300, force * (src?.ability === 'throw' ? 1.45 : 0.72)) * (1 - e.spec.impact)
-        this.damage.hit(e, amount, 'contact' + other.id, point, src)
-      }
-      if (a) apply(a, bj)
-      if (b) apply(b, bi)
-      if (speed > 9 && !src) this.perception.hear(point, 17)
+      if (a || b || player)
+        g.battle!.contact(bi, bj, speed, impact.relativeSpeed, new V().copy(bi.position).add(c.ri))
     }
   }
   private nextNoise = 0
   after() {
     for (const e of this.units.values()) if (e.dead) this.remove(e)
     if (this.damage.health <= 0) this.finish(false)
+    else if (this.g.battle!.timed && this.time >= cfg.duration - 1e-7) this.finish(true)
   }
   draw(dt: number) {
     this.fx.update(dt)

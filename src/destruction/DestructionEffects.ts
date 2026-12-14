@@ -300,7 +300,7 @@ export class DestructionEffects {
       '<br>' +
       (collapse.phase || (g.combat!.challenge ? '환경 최고 ' + this.d.best : ''))
     this.alert.textContent = hazard.until > c.now ? '⚠ ' + hazard.warning : ''
-    if (c.until > c.now) get('combo').textContent = c.last
+    if (!g.battle && c.until > c.now) get('combo').textContent = c.last
     if (escape.enabled) escape.draw()
     if (!get('debug').hidden) {
       const debug = get('debug')
@@ -333,7 +333,7 @@ export class DestructionEffects {
           : '')
     }
     const summary = get('summary')
-    if (!g.combat!.left)
+    if (!g.combat!.left && !g.battle)
       summary.innerHTML =
         'TOTAL DESTRUCTION<h2>' +
         c.impact.score +

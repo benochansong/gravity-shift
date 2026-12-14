@@ -57,6 +57,7 @@ export class TargetingSystem {
     this.g.physics.world.raycastAll(this.from, this.to, { skipBackfaces: true }, (hit) => {
       if (
         !hit.body ||
+        hit.body.collisionFilterGroup === 2 ||
         hit.body === this.g.player.body ||
         hit.body === ignore?.body ||
         hit.distance >= nearest

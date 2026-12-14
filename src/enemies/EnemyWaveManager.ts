@@ -1,3 +1,4 @@
+import { teams } from '../mastery/CombatBalanceConfig'
 import { Vector3 as V } from 'three'
 import type { EnemyManager } from './EnemyManager'
 import { waves, kinds, types, type Kind } from './EnemyConfig'
@@ -92,11 +93,13 @@ export class EnemyWaveManager {
     try {
       this.best = Number(localStorage.getItem(this.key)) || 0
     } catch {}
-    if (!this.challenge) this.spawn.queue = [...squads[m.g.city!.zone]]
+    if (!this.challenge) this.spawn.queue = [...(m.g.city!.mastery ? teams : squads)[m.g.city!.zone]]
     else this.next = 2.5
   }
   get key() {
-    return 'gravity-shift.warzone.' + this.m.level.name
+    return (
+      (this.m.g.city!.mastery ? 'gravity-shift.mastery.v1.' : 'gravity-shift.warzone.') + this.m.level.name
+    )
   }
   get challenge() {
     return this.m.g.city!.zone === 5
@@ -107,19 +110,20 @@ export class EnemyWaveManager {
   start(number: number) {
     this.number = number
     this.next = 0
-    this.spawn.queue = waves[number - 1].flatMap((n, i) => Array<Kind>(n).fill(kinds[i]))
+    this.spawn.queue = waves[Math.min(number, 10) - 1].flatMap((n, i) => Array<Kind>(n).fill(kinds[i]))
     if (this.m.level.name === 'NIGHTMARE' && number >= 3) this.spawn.queue[0] = 'Controller'
   }
   update() {
     this.spawn.tick()
     if (!this.challenge || this.left) return
-    if (this.number === 10) {
+    if (!this.next && this.number) this.m.g.battle!.wave()
+    if (this.number === 10 && !this.m.g.city!.mastery) {
       this.m.finish(true)
       return
     }
     if (!this.next) {
       this.next = this.m.time + 3.5
-      this.m.damage.health = Math.min(100, this.m.damage.health + 25)
+      if (!this.m.g.city!.mastery) this.m.damage.health = Math.min(100, this.m.damage.health + 25)
     }
     if (this.m.time >= this.next) this.start(this.number + 1)
   }

@@ -36,7 +36,8 @@ export class FieldCombos {
       if (!label) return
       this.awarded.add(source)
       this.bonus += 500
-      impact.score += 500
+      if (this.g.battle) this.g.battle.legacy(label, 500, source)
+      else impact.score += 500
       this.last = label
       this.until = this.time + 2.5
     }
@@ -95,6 +96,15 @@ export class FieldCombos {
     }
     const h = this.data(b)
     if (field.kind === 'zero') {
+      if (this.g.battle && b !== this.g.player.body) {
+        let zero = this.sources.get(field)
+        if (!zero) {
+          zero = this.impact.source('zero')
+          zero.expires += field.remaining
+          this.sources.set(field, zero)
+        }
+        this.impact.sources.set(b, zero)
+      }
       h.zero = this.time
       return
     }

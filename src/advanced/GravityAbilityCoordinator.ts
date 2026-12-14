@@ -97,6 +97,7 @@ export class GravityAbilityCoordinator {
       c.abilities.cancel()
       this.shield.stop()
       this.collapse.cast(this.hole)
+      this.g.battle?.mark('ultimate', 0, this.collapse.source!.id, this.collapse.source)
       this.combos.transfer()
       this.gauge.consume()
       this.ultimateScore = this.ultimateChain = 0
@@ -108,7 +109,10 @@ export class GravityAbilityCoordinator {
   }
   transition(v: GravityVolume) {
     if (v.phase === 3) {
-      if (v === this.hole) this.combos.explode(v.source!)
+      if (v === this.hole) {
+        this.combos.explode(v.source!)
+        this.g.battle?.mark('burst', 0, v.source!.root ?? v.source!.id, v.source)
+      }
       this.g.enemies?.blast(v.focus, v === this.hole ? cfg.hole.burstRadius : cfg.collapse.radius, v.source!)
       this.g.destruction?.blast(
         v.source!,
@@ -146,7 +150,7 @@ export class GravityAbilityCoordinator {
   impact(src: Source, rank: number, killed: boolean, fieldCombo: boolean, points: number) {
     const combo = this.combos.hit(src)
     const ready = this.gauge.full
-    if (!this.collapse.running) this.gauge.hit(src, rank, killed, fieldCombo || combo)
+    if (!this.g.battle && !this.collapse.running) this.gauge.hit(src, rank, killed, fieldCombo || combo)
     if (!ready && this.gauge.full) this.audio.play('ready')
     if (src.ability === 'collapse') {
       this.ultimateScore += points + (combo ? cfg.comboScore : 0)
