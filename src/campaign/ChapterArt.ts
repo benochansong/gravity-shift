@@ -112,9 +112,18 @@ export class ChapterArt {
     }
     if (z.hazard === 'fall' || z.rebuild) {
       for (const [i, k] of [-17, -5, 6].entries()) {
-        const pin = c.node('분리 장치', 'lightMetal', 'connector', [6, 17, k], [0.8, 1.4, 1], 4, 'sky' + i)
-        c.node('추락 철골', 'steel', 'beam', [3, 16, k], [9, 0.55, 1.3], 9, 'sky' + i, [pin])
-        c.node('낙하 패널', 'lightMetal', 'platform', [4, 15.4, k], [6, 0.45, 4], 7, 'sky' + i, [pin])
+        const x = z.elite ? (i % 2 ? -15 : 15) : 3
+        const pin = c.node(
+          '분리 장치',
+          'lightMetal',
+          'connector',
+          [x + 3, 17, k],
+          [0.8, 1.4, 1],
+          4,
+          'sky' + i,
+        )
+        c.node('추락 철골', 'steel', 'beam', [x, 16, k], [9, 0.55, 1.3], 9, 'sky' + i, [pin])
+        c.node('낙하 패널', 'lightMetal', 'platform', [x + 1, 15.4, k], [6, 0.45, 4], 7, 'sky' + i, [pin])
         s.supports.unshift(pin)
       }
     }

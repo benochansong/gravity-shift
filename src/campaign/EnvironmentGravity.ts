@@ -47,7 +47,7 @@ export class EnvironmentGravity {
       this.add([-22, 9, 0], 2, 0.5, 6)
       this.add([22, 9, 0], 3, 1.6, 6)
     }
-    if (z.singularity) this.rift = this.add([0, 10, -6], -2, 2.2, 8, 40)
+    if (z.singularity && !z.elite) this.rift = this.add([0, 10, -6], -2, 2.2, 8, 40)
     if (z.falling) {
       this.add([0, 0, 7], 1, 2.3, 14, 38)
     }
@@ -205,7 +205,15 @@ export class EnvironmentGravity {
       f && 'direction' in f
         ? directions.find((d) => f.direction.dot(new T.Vector3(...d.vector)) > 0.99)?.name
         : undefined
-    const who = f ? (f.owner < 0 ? '환경' : f.owner === p.id ? '내 기술' : '적') : '전역'
+    const who = f
+      ? f.owner === -2
+        ? '보스'
+        : f.owner < 0
+          ? '환경'
+          : f.owner === p.id
+            ? '내 기술'
+            : '적'
+      : '전역'
     const suffix = this.s.zone.storm
       ? '　' +
         (this.active

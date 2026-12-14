@@ -58,7 +58,7 @@ export class LateSector {
     }
     if (z.goals.includes('vacate'))
       this.barrier = c.node('폐쇄 격벽', 'lightMetal', 'wall', [0, 2, 11], [8, 4, 1], 7)
-    if (z.goals.includes('links'))
+    if (z.elite === 'GRAVITY CORE')
       for (const x of [-15, 0, 15])
         this.links.push(c.node('중력 연결부', 'lightMetal', 'connector', [x, 2, x ? -9 : -19], [2, 4, 2], 7))
     if (z.goals.includes('districts') || z.goals.includes('network') || z.goals.includes('tune')) {

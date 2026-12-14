@@ -12,7 +12,7 @@ test('checkpoint boundaries, stage economy, ordered and full replay', () => {
   expect(selectStage(d, 5)).toBe(false)
   for (const s of stages) {
     const counts = s.zones.map((z) => (z.foes || '').replaceAll(' ', '').length).reduce((a, b) => a + b, 0)
-    expect(counts).toBeGreaterThanOrEqual([15, 25, 35, 40, 50, 55, 60, 80, 65, 80][s.id - 1])
+    expect(counts).toBeGreaterThanOrEqual([15, 25, 25, 24, 50, 43, 60, 80, 49, 56][s.id - 1])
     expect(d.cp.stage).toBe(s.id)
     const powers = unlocked(s.id, s.zones.length - 1)
     expect(powers.includes('collapse')).toBe(s.id >= 5)
@@ -232,6 +232,7 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
           else if (k === 'fight') {
             for (let i = 0; i < 6500 && !o.encounter.clear; i++) {
               g.step()
+              if (g.boss && i % 60 === 0) g.boss.hit(g.boss.model.core, 950, 'fixture', true)
               for (const e of m.units.values()) if (!e.dead) m.damage.hit(e, 9999, 'fixture' + e.id)
             }
             steps(3)
@@ -313,6 +314,11 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
       expect(outcome.error).toBeUndefined()
       expect(outcome.entry).toBeTruthy()
       expect(outcome.powers).toEqual(unlocked(stage.id, index).length)
+      if (zone.elite) {
+        await expect(page.locator('#outcome')).toContainText('BOSS DEFEATED')
+        await page.locator('#boss-next').click()
+        continue
+      }
       const last = index === stage.zones.length - 1
       await page.evaluate(() => {
         const g = window.game
@@ -342,15 +348,16 @@ test('chapter I + II | all zones, restored entry states, gated physics and assis
       }
     }
   }
-  await expect(page.locator('#outcome')).toContainText('CHAPTER II COMPLETE')
+  await expect(page.locator('#outcome')).toContainText('CAMPAIGN COMPLETE')
   const end = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
   expect(end.logs).toHaveLength(20)
   expect(end.gp).toBeGreaterThan(6100)
   expect(end.finished).toBe(true)
   expect(end.cp.stage).toBe(10)
-  expect(end.elite).toHaveLength(5)
-  expect(end.bosses).toHaveLength(0)
-  expect(end.previewClear).toBe(true)
+  expect(end.elite).toHaveLength(0)
+  expect(end.bosses).toHaveLength(5)
+  expect(end.previewClear).toBe(false)
+  expect(end.campaignClear && end.coreDefeated && end.finalEscape).toBe(true)
   expect(end.endingSeen).toBe(false)
   await page.getByText('메인 메뉴', { exact: true }).click()
   await expect(page.locator('#campaign-menu')).toBeVisible()

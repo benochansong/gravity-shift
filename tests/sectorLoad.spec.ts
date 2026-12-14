@@ -13,7 +13,7 @@ test('campaign render samples with debris, physics, combat and JS heap', async (
     [7, 2],
     [8, 4],
     [9, 3],
-    [10, 3],
+    [10, 2],
   ]) {
     const d = { ...fresh(), cp: checkpoint(stage, zone), open: stage, seen: [stage + '-' + zone] }
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(d)])

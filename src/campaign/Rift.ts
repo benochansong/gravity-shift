@@ -48,8 +48,7 @@ export const rift: StageConfig = {
       elite: 'EVENT HORIZON',
       singularity: true,
       rebuild: true,
-      goals: ['fight', 'switch'],
-      foes: 'CNIR CDDN RICD CGDN',
+      goals: ['fight'],
       radio: '코어  /  경계 내부에서 모든 경로는 한 점으로 수렴한다.',
     },
     {

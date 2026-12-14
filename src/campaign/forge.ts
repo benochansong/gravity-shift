@@ -43,10 +43,9 @@ export const forge: StageConfig = {
     },
     {
       name: 'IRON WARDEN ARENA',
-      goals: ['fight', 'switch'],
+      goals: ['fight'],
       elite: 'IRON WARDEN',
-      foes: 'GSS DDGR GSS',
-      radio: '보안망  /  엘리트 장갑 부대 전개. 발전 정지를 저지하라.',
+      radio: '보안망  /  수호자 기동. 발전 정지를 저지하라.',
     },
     {
       name: 'REACTOR COLLAPSE',

@@ -54,11 +54,14 @@ export class EncounterManager {
     private stage: StageLoader,
     private port?: BossPort,
   ) {
+    if (stage.zone.elite) this.next = 0
     this.waves = stage.zone.foes?.split(' ') || []
     this.total = this.waves.join('').length
   }
   get clear() {
-    return this.boss ? this.defeated : this.g.enemies!.kills >= this.total && !this.g.enemies!.waves.left
+    return this.stage.zone.elite && this.port
+      ? this.defeated
+      : this.g.enemies!.kills >= this.total && !this.g.enemies!.waves.left
   }
   tick() {
     const m = this.g.enemies!,
@@ -151,6 +154,7 @@ export class ObjectiveManager {
     const late = this.stage.late?.point(k)
     if (late) return p.copy(late)
     if (k === 'fight') {
+      if (this.g.boss) return p.copy(this.g.boss.model.core.sphere.center)
       let min = Infinity
       for (const e of m.units.values()) {
         const dist = e.pos.distanceTo(m.player)

@@ -101,16 +101,21 @@ export class CampaignManager {
     g.player.spawn.set(...(cp.position as [number, number, number]))
     g.player.reset()
     g.view.heading.fromArray(cp.heading)
+    if (g.boss) g.view.look(0, -(0.045 + Math.atan2(g.boss.model.altitude - 1.5, 26)) / g.view.sensitivity)
     g.enemies!.damage.health = cp.hp
     g.battle!.energy.value = cp.energy
     g.advanced!.gauge.value = zone.learn?.includes('collapse') ? 100 : cp.gauge
     data.powers = [...new Set([...data.powers, ...cp.powers])]
     for (const log of s.logs) log.visible = !data.logs.includes(this.logIndex)
-    const key = stage.id + '-' + cp.zone
+    const key = stage.id + '-' + cp.zone + (zone.elite ? '-boss' : '')
     const learned = zone.learn?.map((p) => keys[p]).join('　')
     const lines = [
       ...(!cp.zone ? [stage.story, ...stage.opening] : []),
       zone.radio,
+      ...(g.boss ? [g.boss.spec.id, g.boss.spec.tip] : []),
+      ...(zone.elite === 'GRAVITY CORE'
+        ? ['GRAVITY IS ORDER.', 'FREEDOM IS CHAOS.', 'YOU ARE THE FINAL ANOMALY.']
+        : []),
       ...(learned ? ['능력 개방　 /　 ' + learned] : []),
     ]
     const open = () => {
@@ -118,19 +123,20 @@ export class CampaignManager {
       this.persist()
       this.start()
     }
-    if (data.seen.includes(key)) this.start()
+    if (g.boss?.lab || data.seen.includes(key)) this.start()
     else this.cut(lines, open)
     this.loaded = performance.now()
   }
   private start() {
     this.s.capsule.visible = false
     this.g.advanced!.effects.flash(new Vector3(0, 2, 20), 0x63ffed, 3)
-    this.tell(this.s.zone.radio, 8)
+    this.tell(this.g.boss?.spec.tip ?? this.s.zone.radio, 8)
   }
   get logIndex() {
     return (this.s.stage.id - 1) * 2 + Number(this.s.cp.zone === 2)
   }
   private persist() {
+    if (this.g.map === 'boss') return true
     try {
       const disk = read()
       if (JSON.stringify(disk) !== this.stamp) {
@@ -169,6 +175,7 @@ export class CampaignManager {
     const fn = this.callback
     this.callback = undefined
     this.g.input.clear()
+    this.g.boss?.restorePreview()
     this.g.view.update(this.g.player.model, this.g.physics.collisions, 1)
     fn?.()
   }
@@ -182,7 +189,7 @@ export class CampaignManager {
       return true
     }
     if (['KeyP', 'KeyM'].includes(code)) return false
-    if (this.frozen) return true
+    if (this.frozen || this.g.boss?.run) return true
     if (code === 'KeyR') {
       this.retry()
       return true
@@ -218,7 +225,7 @@ export class CampaignManager {
         'Minus',
         'Equal',
       ].includes(code) ||
-      (code === 'KeyK' && !byId('debug').hidden)
+      code === 'KeyK'
     )
       return true
     if (required[code] && !this.has(required[code])) {
@@ -261,10 +268,12 @@ export class CampaignManager {
     }
     const e = this.objective.encounter
     e.tick()
+    this.g.boss?.tick()
+    if (this.g.boss?.run) this.g.input.clear()
     if (e.intro) {
       this.tell(e.intro, 4)
       e.intro = ''
-      this.persist()
+      if (!e.boss) this.persist()
     }
     if (this.time - this.lastHint > 18 && this.time > 12 && this.time > this.until) {
       const k = this.objective.current
@@ -277,12 +286,13 @@ export class CampaignManager {
         zero: '표식 6m 앞에서 휠로 거리를 맞춰 Z를 놓고 Space로 상승하세요.',
         drift: 'Space로 올라가세요. 중력이 있으면 Z로 무중력장을 만드세요.',
         tower: '천장으로 오른 후 표식 위에서 1을 누르세요.',
-        fight: '전환과 투척을 섞어 에너지를 벌고, 적이 떨어뜨린 초록 셀로 회복하세요.',
+        fight:
+          this.g.boss?.spec.tip ?? '전환과 투척을 섞어 에너지를 벌고, 적이 떨어뜨린 초록 셀로 회복하세요.',
       }
       if (hints[k]) this.tell(hints[k]!, 5)
       this.lastHint = this.time
     }
-    if (this.time >= this.music) {
+    if (this.time >= this.music && !this.g.boss?.run) {
       const { stage, zone } = this.s,
         fast = !!this.hazard.warning || this.g.battle!.engaged
       this.music = this.time + (fast ? 0.52 : 1.3)
@@ -310,6 +320,13 @@ export class CampaignManager {
   }
   after() {
     const { g, s } = this
+    if (g.boss?.run) {
+      if (this.objective.encounter.defeated && !this.over) {
+        this.objective.completed.add('fight')
+        this.transition()
+      }
+      return
+    }
     if (g.enemies!.damage.health <= 0) {
       this.fail('생체 신호 소실')
       return
@@ -356,7 +373,8 @@ export class CampaignManager {
       blocks: t.blocks + c.stats.blocks,
       dodges: t.dodges + c.stats.dodges,
       environment: t.environment + g.destruction!.combat.score,
-      clean: t.clean || (!!s.zone.foes && this.objective.encounter.clear && m.damage.taken === 0),
+      clean:
+        t.clean || ((!!s.zone.foes || !!g.boss) && this.objective.encounter.clear && m.damage.taken === 0),
     }
   }
   private close() {
@@ -391,8 +409,10 @@ export class CampaignManager {
     const { g, s } = this,
       { cp, zone, stage, data } = s,
       t = this.stats()
-    if (zone.elite && !this.objective.encounter.boss && !data.elite.includes(zone.elite))
-      data.elite.push(zone.elite)
+    if (g.boss) {
+      this.over = true
+      g.boss.settle()
+    }
     if (s.late) {
       cp.side = s.late.side
       cp.advanced += g.battle!.combo.unique.size
@@ -413,9 +433,11 @@ export class CampaignManager {
       n.hp = Math.min(100, Math.max(75, g.enemies!.damage.health + 30))
       n.energy = Math.min(100, Math.max(70, g.battle!.energy.value + 30))
       n.gauge = g.advanced!.gauge.value
+      if (stage.zones[next].elite) n.hp = n.energy = 100
+      n.formal = stage.id === 10 && !!g.boss?.reward
       data.cp = n
       this.close()
-      this.commit(() => location.replace('?map=campaign'))
+      this.commit(() => (g.boss ? this.bossReport() : location.replace('?map=campaign')))
     } else
       this.cut(stage.ending, () => {
         this.close()
@@ -434,6 +456,44 @@ export class CampaignManager {
     this.panel.innerHTML = '<h2>진행 저장 실패</h2><button>저장 다시 시도</button><a href="/">메뉴로</a>'
     this.panel.querySelector('button')!.onclick = () => this.commit(next)
   }
+  private bossReport() {
+    const b = this.g.boss!,
+      r = b.run!,
+      pay = b.reward
+    this.panel.innerHTML =
+      '<small>BOSS DEFEATED　 /　' +
+      (b.lab ? 'LAB' : this.s.data.difficulty) +
+      '</small><h2>' +
+      b.spec.id +
+      '</h2><strong>' +
+      r.seconds.toFixed(1) +
+      '초　+' +
+      (pay?.gp ?? 0) +
+      ' GP</strong><p>' +
+      (pay
+        ? (pay.first ? '최초 격파' : '반복 격파') + (pay.record ? ' · PERSONAL BEST' : '')
+        : '연습 · 저장 안 함') +
+      '</p><p>피해 ' +
+      r.taken +
+      '　최대 ' +
+      r.combo +
+      ' HIT　스타일 ' +
+      balance.ranks[r.style] +
+      '　부위 파괴 ' +
+      r.broken +
+      '/' +
+      b.possible +
+      '</p><p>완벽 회피 ' +
+      r.dodges +
+      '　방어 ' +
+      r.blocks +
+      '　궁극기 ' +
+      r.ultimate +
+      '</p>' +
+      (b.lab ? '<button>다시 실험</button>' : '<a id="boss-next" href="?map=campaign">탈출 시작 →</a>') +
+      '<a href="/">메인 메뉴</a>'
+    if (b.lab) this.panel.querySelector('button')!.onclick = () => location.reload()
+  }
   private report(r: ReturnType<typeof result>, t: Stats) {
     const d = this.s.data,
       last = d.finished,
@@ -445,7 +505,9 @@ export class CampaignManager {
       (r.record ? 'NEW RECORD' : 'REPLAY') +
       '</small><h2>' +
       (last
-        ? 'CHAPTER II COMPLETE · ENDING PREVIEW'
+        ? d.campaignClear
+          ? 'GRAVITY SHIFT · CAMPAIGN COMPLETE'
+          : 'CHAPTER II COMPLETE · ENDING PREVIEW'
         : this.s.stage.id === 5
           ? 'CHAPTER I COMPLETE'
           : this.s.stage.name) +
@@ -503,7 +565,7 @@ export class CampaignManager {
             )
             .join('　') +
           '</p><p>' +
-          (d.previewClear ? '임시 전투 완료 · 정식 보스 대기' : '최종 보스 격파') +
+          (d.campaignClear ? '최종 보스 격파 · 탈출 성공' : '이전 기록 · 최종 보스 도전 가능') +
           '　 /　 스테이지 재도전 가능</p>'
         : '<a href="?map=campaign">다음 스테이지 →</a>') +
       '<a href="/">메인 메뉴</a>'
@@ -528,6 +590,7 @@ export class CampaignManager {
         camera.position.set(Math.sin(u * 4) * 12, high ? 19 - 13 * u : 4 + 7 * u, 24 - 7 * u)
         camera.lookAt(0, high ? 10 : 7, -9)
       }
+      g.boss?.preview(u)
       s.capsule.scale.setScalar(1 + u * 0.1)
       const index = Math.floor(this.elapsed / 2.65)
       if (index !== this.spoken) {
@@ -560,6 +623,7 @@ export class CampaignManager {
     const y = behind ? Math.sin(angle) * 0.72 : Math.min(0.72, Math.max(-0.72, -v.y))
     // Reserve the two side panels when the beacon projects off camera.
     const edge = y < 0.14 ? Math.max(0.3, 1 - 640 / innerWidth) : 0.84
+    this.compass.hidden = !!g.boss && !behind && Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.8
     this.compass.style.left = 50 + Math.max(-edge, Math.min(edge, x)) * 50 + '%'
     this.compass.style.top = 50 + y * 50 + '%'
     this.compass.textContent = (behind ? '↶ ' : '◇ ') + Math.round(d) + ' m'
@@ -596,7 +660,11 @@ export class CampaignManager {
       '　' +
       label +
       '　' +
-      (this.time < this.notice ? '✓ 저장됨' : 'R 재시작 · Y 물체 복구') +
+      (this.time < this.notice
+        ? '✓ 저장됨'
+        : g.boss?.lab
+          ? 'M 실험 설정 · R 재시작'
+          : 'R 재시작 · Y 물체 복구') +
       '</small>' +
       (s.late ? '<small>' + s.late.readout(g, this.time) + '</small>' : '') +
       '<p>선택　' +
@@ -605,7 +673,7 @@ export class CampaignManager {
         .join('　') +
       '</p>'
     this.radio.textContent = this.hazard.warning || (this.time < this.until ? this.message : '')
-    document.body.classList.toggle('explore', !g.enemies!.units.size)
+    document.body.classList.toggle('explore', !g.boss && !g.enemies!.units.size)
     byId('spatial').hidden = !this.has('local')
     for (const [i, row] of Array.from(byId('spatial').querySelectorAll<HTMLElement>('.field-row')).entries())
       row.hidden = i === 0 ? !this.has('zero') : i === 2 && !this.has('crush')

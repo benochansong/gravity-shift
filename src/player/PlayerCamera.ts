@@ -71,9 +71,9 @@ export class PlayerCamera {
     this.offset.set(0.83 + kick, 0.68, 0).applyQuaternion(frame)
     const shoulder = this.offset.length()
     this.offset.normalize()
-    this.pivot.addScaledVector(this.offset, collisions.cameraLimit(this.pivot, this.offset, shoulder))
+    this.pivot.addScaledVector(this.offset, collisions.cameraDistance(this.pivot, this.offset, shoulder))
     this.offset.set(0, 0, 1).applyQuaternion(camera.quaternion)
-    const limit = collisions.cameraLimit(
+    const limit = collisions.cameraDistance(
       this.pivot,
       this.offset,
       this.baseDistance * [1, 0.69, 1.42][this.mode],

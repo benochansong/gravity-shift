@@ -146,7 +146,7 @@ test('v1 chapter completion migrates without losing rewards, settings or unlocks
   await page.waitForFunction(() => window.game?.campaign)
   const d = await page.evaluate(() => window.game.stage!.data)
   expect(d).toMatchObject({
-    version: 2,
+    version: 3,
     gp: 7134,
     difficulty: 'HARD',
     logs: [0, 8],
@@ -337,12 +337,11 @@ test('four difficulties, six directions and final escape to unskipped credits', 
         o = g.campaign!.objective
       for (let i = 0; i < 5300 && !o.encounter.clear; i++) {
         g.step()
-        for (const e of m.units.values())
-          if (!e.dead) m.damage.hit(e, 9999, 'test' + e.id + '-' + Math.floor(i / 120))
+        if (i % 60 === 0) g.boss!.hit(g.boss!.model.core, 950, 'fixture', true)
       }
-      return [m.level.name, o.encounter.clear, m.kills]
+      return [m.level.name, o.encounter.clear, g.boss!.history, g.progress!.cp.formal]
     })
-    expect(fight).toEqual([difficulty, true, 24])
+    expect(fight).toEqual([difficulty, true, [0, 1, 2, 3, 4], true])
     await enter(page, 10, 4, difficulty)
     const end = await page.evaluate(() => {
       const g = window.game,

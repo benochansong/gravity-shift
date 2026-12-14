@@ -47,9 +47,13 @@ export function menu() {
     'CREDITS',
   ]
   const open = (i = -1) => {
-    const links = document.querySelector('dialog nav')!.innerHTML
+    const links =
+      '<a href="?map=boss&stage=3">GRAVITY BOSS LAB · M 설정</a>' +
+      document.querySelector('dialog nav')!.innerHTML
     const cards = stages
       .map((s) => {
+        const id = s.zones.find((z) => z.elite)?.elite,
+          record = id && d?.bossRecords[id]
         const r = d?.records[s.id],
           active = d && !d.finished && s.id === d.cp.stage,
           locked = s.id > (d?.open ?? 1)
@@ -78,7 +82,15 @@ export function menu() {
           (d?.logs.filter((n) => Math.floor(n / 2) === s.id - 1).length || 0) +
           '/2　선택 ' +
           (r?.bonus.filter(Boolean).length || 0) +
-          '/3</button>'
+          '/3' +
+          (id && !locked
+            ? '<small>' +
+              id +
+              '　' +
+              (record ? record.kills + '회 · 최고 ' + Math.ceil(record.fastest) + '초' : '미격파') +
+              '</small>'
+            : '') +
+          '</button>'
         )
       })
       .join('')

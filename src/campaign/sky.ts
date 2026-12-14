@@ -42,10 +42,9 @@ export const sky: StageConfig = {
     },
     {
       name: 'SKY DEVOURER ARENA',
-      goals: ['fight', 'switch'],
+      goals: ['fight'],
       elite: 'SKY DEVOURER',
-      foes: 'DIDI DDSS IDDC DRID',
-      radio: '보안망  /  엘리트 비행 부대 출격. 중앙 운송로 봉쇄.',
+      radio: '보안망  /  포식자 출격. 중앙 운송로 봉쇄.',
     },
     {
       name: 'FALLING CITY',

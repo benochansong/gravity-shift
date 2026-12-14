@@ -101,7 +101,7 @@ export class MovingArena {
   before(g: Game, time: number) {
     const b = this.body
     this.warning = ''
-    if (this.s.zone.rebuild) {
+    if (this.s.zone.rebuild && !this.s.zone.elite) {
       if (time >= this.next) this.rebuild(g, time)
       else if (time > this.next - 2.5)
         this.warning =

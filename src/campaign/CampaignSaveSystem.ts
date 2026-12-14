@@ -1,3 +1,4 @@
+import type { Book } from '../boss/BossRewards'
 import { levels, stages, unlocked, spawn } from './StageRegistry'
 import type { Power } from './StageConfig'
 import { balance, rank } from '../mastery/CombatBalanceConfig'
@@ -31,12 +32,16 @@ export const checkpoint = (stage = 1, zone = 0) => ({
   powers: unlocked(stage, zone),
   replay: false,
   retries: 0,
+  formal: false,
   side: [false, false, false],
   advanced: 0,
 })
 type RecordBook = { score: number; time: number; grade: number; bonus: boolean[] }
 export const fresh = () => ({
-  version: 2,
+  version: 3,
+  coreDefeated: false,
+  finalEscape: false,
+  bossRecords: {} as Record<string, Book>,
   campaignClear: false,
   endingSeen: false,
   previewClear: false,
@@ -77,8 +82,28 @@ export function read(): CampaignProgress | null {
       d.powers = [...new Set([...d.powers, ...unlocked(6, 0)])]
     }
   }
+  if (d.version === 2) {
+    d.previewClear ||= d.campaignClear
+    d.campaignClear = d.finalEscape = d.coreDefeated = d.cp.formal = false
+    d.bossRecords = {}
+    d.eligibility = { ...fresh().eligibility }
+    d.version = 3
+  }
   if (
-    d.version !== 2 ||
+    d.version !== 3 ||
+    !d.bossRecords ||
+    Array.isArray(d.bossRecords) ||
+    typeof d.bossRecords !== 'object' ||
+    Object.values(d.bossRecords).some(
+      (r) =>
+        !r ||
+        !r.best ||
+        !Number.isSafeInteger(r.kills) ||
+        !Number.isFinite(r.fastest) ||
+        typeof r.paid !== 'boolean',
+    ) ||
+    [d.cp.formal, d.coreDefeated, d.finalEscape, d.campaignClear].some((x) => typeof x !== 'boolean') ||
+    d.campaignClear !== (d.coreDefeated && d.finalEscape) ||
     !d.totals ||
     !d.milestones ||
     !Array.isArray(d.elite) ||
@@ -187,9 +212,10 @@ export function result(d: CampaignProgress, t: Stats) {
   if (id < stages.length) selectStage(d, id + 1)
   else {
     d.finished = true
-    d.campaignClear = true
-    d.previewClear ||= !d.bosses.includes('GRAVITY CORE')
-    d.eligibility = { plus: true, rush: d.bosses.length >= 5, endless: true, master: true }
+    if (d.cp.formal && d.coreDefeated) {
+      d.finalEscape = d.campaignClear = true
+      d.eligibility = { plus: true, rush: d.bosses.length >= 5, endless: true, master: true }
+    } else d.previewClear = true
     d.cp = checkpoint(id)
   }
   return { score, grade: balance.ranks[grade], gp, record, count, logs, first: !old }

@@ -7,6 +7,11 @@ export const offsets = [-0.5, 0, 0.5]
 export const playerRadius = radius
 
 export class CollisionSystem {
+  bossLimit?: (origin: T.Vector3, direction: T.Vector3, distance: number) => number
+  cameraDistance(origin: T.Vector3, direction: T.Vector3, distance: number) {
+    const limit = this.cameraLimit(origin, direction, distance)
+    return this.bossLimit?.(origin, direction, limit) ?? limit
+  }
   readonly solids: T.Box3[] = []
   private cameraBoxes: T.Box3[] = []
   private ray = new T.Ray()

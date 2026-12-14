@@ -54,9 +54,8 @@ export const core: StageConfig = {
       singularity: true,
       rebuild: true,
       moving: true,
-      goals: ['links', 'fight', 'switch'],
-      foes: 'CGNR IDSA GDCR NIRS DCCG NGIR',
-      radio: '미라  /  중앙 코어는 무적이에요. 바깥 연결 장치 세 개를 공격하고 엘리트 분대를 정리해요.',
+      goals: ['fight'],
+      radio: '미라  /  바깥 연결 장치 세 개를 파괴하면 중앙 코어의 저항이 약해져요.',
     },
     {
       name: 'FINAL COLLAPSE',

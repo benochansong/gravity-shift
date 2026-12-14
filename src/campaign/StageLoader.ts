@@ -88,7 +88,7 @@ export class StageLoader {
     if (id > 5) this.late = new LateSector(this, c)
     else {
       const air = id === 4 || id === 5,
-        walk = id === 4 && !z.foes && !z.goals.includes('field')
+        walk = id === 4 && !z.elite && !z.foes && !z.goals.includes('field')
       scene.background = new T.Color(bg)
       scene.fog = new T.FogExp2(bg, air ? 0.008 : 0.014)
       const tile = tiles(60, 60, true)
@@ -266,7 +266,11 @@ export class StageLoader {
         this.ambient.push(
           new GravityField(-1, 'zero', new T.Vector3(), new T.Vector3(), -1, 1, true, 80, Infinity),
         )
-      if (z.hazard === 'pulse' || (id === 4 && this.cp.zone === 3) || (id === 3 && this.cp.zone === 1)) {
+      if (
+        z.hazard === 'pulse' ||
+        (id === 4 && (this.cp.zone === 3 || z.elite)) ||
+        (id === 3 && this.cp.zone === 1)
+      ) {
         const size = new T.Vector3(5, 0.5, 5)
         const model = box(scene, deck, -8, 6, -2, 5, 0.5, 5)
         box(model, neon, 0, 0, 0, 5.05, 0.1, 5.05)

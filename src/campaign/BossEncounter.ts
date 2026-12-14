@@ -35,12 +35,6 @@ export function encounter(
     reshape: () => s.late?.arena.rebuild(g, g.campaign!.time),
     failed: () => g.campaign?.fail('전투 실패'),
     restore: () => g.campaign?.retry(),
-    defeated: (reward = 0) => {
-      if (!s.data.bosses.includes(id)) {
-        s.data.bosses.push(id)
-        if (Number.isSafeInteger(reward) && reward > 0) s.data.gp += reward
-      }
-      done()
-    },
+    defeated: done,
   }
 }

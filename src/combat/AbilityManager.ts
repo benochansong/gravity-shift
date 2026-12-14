@@ -108,6 +108,7 @@ export class AbilityManager {
       power = push ? 1 : this.charge
     if (this.g.battle && !this.g.battle.energy.pay(type, power)) return
     const range = push ? cfg.push.range : T.MathUtils.lerp(cfg.wave.min, cfg.wave.range, power)
+    this.g.boss?.burst(push, power, range)
     const hits = this.target.hits(range, cfg[type].targets, push)
     const source = this.impact.source(type)
     source.power = power

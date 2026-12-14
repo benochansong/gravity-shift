@@ -1,3 +1,5 @@
+import { BossManager } from '../boss/BossManager'
+import { labProgress } from '../boss/BossLab'
 import type { BossPort } from '../campaign/BossEncounter'
 import { CampaignManager } from '../campaign/CampaignManager'
 import { StageLoader } from '../campaign/StageLoader'
@@ -36,7 +38,8 @@ export class Game {
   readonly map = new URLSearchParams(location.search).get('map')
   readonly lab = this.map === 'parkour' ? new ParkourLab(this.renderer.scene, this.physics) : null
   readonly fieldLab = this.map === 'field' ? new FieldLab(this.renderer.scene, this.physics) : null
-  readonly progress = this.map === 'campaign' ? read() : null
+  readonly boss?: BossManager
+  readonly progress = this.map === 'boss' ? labProgress() : this.map === 'campaign' ? read() : null
   readonly stage = this.progress ? new StageLoader(this.progress) : undefined
   readonly campaign?: CampaignManager
   readonly city =
@@ -174,7 +177,11 @@ export class Game {
       },
       options,
     )
-    if (this.stage) this.campaign = new CampaignManager(this, this.stage, boss)
+    if (this.stage?.zone.elite && !boss) {
+      this.boss = new BossManager(this)
+      this.physics.collisions.bossLimit = (o, d, t) => this.boss!.cameraLimit(o, d, t)
+    }
+    if (this.stage) this.campaign = new CampaignManager(this, this.stage, boss ?? this.boss)
     this.draw(1, 0)
     this.loop.start()
   }
@@ -334,8 +341,11 @@ export class Game {
     this.enemies?.contacts()
     this.destruction?.contacts()
     this.combat?.after()
+    // Detaching armor unregisters the pre-step velocity needed by other contact handlers.
+    this.boss?.contacts()
     if (player.recover() || this.lab?.step(this.pos.copy(player.body.position), this.input.keys.size > 0)) {
-      if (this.campaign) this.campaign.fail('귀환 신호 감지')
+      if (this.boss?.run) this.player.reset()
+      else if (this.campaign) this.campaign.fail('귀환 신호 감지')
       else this.respawn()
       return
     }
@@ -372,10 +382,12 @@ export class Game {
     this.enemies?.draw(dt)
     this.battle?.hud.update(dt)
     this.campaign?.draw()
+    this.boss?.hud.draw()
     this.renderer.gl.render(this.renderer.scene, this.view.camera)
   }
 
   dispose() {
+    this.boss?.cleanup()
     this.enemies?.clear()
     this.advanced?.stop()
     this.advanced?.effects.dispose()

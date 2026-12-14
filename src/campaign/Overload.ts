@@ -40,9 +40,8 @@ export const overload: StageConfig = {
     {
       name: 'GRAVITY TITAN ARENA',
       elite: 'GRAVITY TITAN',
-      goals: ['fight', 'switch'],
-      foes: 'GNCS GDRC NSGC',
-      radio: '통제망  /  중앙 터빈 보호. 강화 장갑 분대 출격.',
+      goals: ['fight'],
+      radio: '통제망  /  중앙 터빈 보호. 타이탄 기동.',
     },
     {
       name: 'PLANETARY OVERLOAD',
