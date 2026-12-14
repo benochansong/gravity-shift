@@ -194,6 +194,7 @@ export class AdvancedCombatEffects {
     let count = 0
     if (quality)
       for (const { body: b, model } of g.physics.objects) {
+        if (count + 2 > lines.count) break
         if (!s.has(b) && b.velocity.lengthSquared() < 175) continue
         const p = model.position,
           d = s.has(b) ? 0.15 : 0.062

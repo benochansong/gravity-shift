@@ -10,6 +10,7 @@ export class TargetingSystem {
   private from = new C.Vec3()
   private to = new C.Vec3()
   private delta = new T.Vector3()
+  surface?: C.Body
   target?: PhysicsObject
   distance = 0
   blocked = false
@@ -48,6 +49,7 @@ export class TargetingSystem {
     const p = camera.position
     this.from.set(p.x, p.y, p.z)
     this.to.set(p.x + this.direction.x * 90, p.y + this.direction.y * 90, p.z + this.direction.z * 90)
+    this.surface = undefined
     this.target = undefined
     let nearest = Infinity
     this.g.physics.world.raycastAll(this.from, this.to, { skipBackfaces: true }, (hit) => {
@@ -59,6 +61,7 @@ export class TargetingSystem {
       )
         return
       nearest = hit.distance
+      this.surface = hit.body
       this.target = this.objects.get(hit.body)
     })
     const target = this.current()

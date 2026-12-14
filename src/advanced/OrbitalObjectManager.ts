@@ -30,6 +30,7 @@ export class OrbitalObjectManager {
           o !== held &&
           !lab!.units.has(o) &&
           !lab!.orbs.includes(o) &&
+          (this.g.destruction?.debris.metal(o.body) ?? true) &&
           o.body.mass > 0 &&
           o.body.mass <= cfg.maxMass &&
           o.body.position.distanceTo(p) <= cfg.range &&
@@ -37,7 +38,14 @@ export class OrbitalObjectManager {
           target.resistance(o) < 1 &&
           target.clear(o),
       )
-      .sort((a, b) => a.body.position.distanceSquared(p) - b.body.position.distanceSquared(p))
+      .sort((a, b) => {
+        const fragments = this.g.destruction?.debris.fragments
+        const priority = (body: Body) => Number(fragments?.get(body)?.node.role === 'wall')
+        return (
+          priority(b.body) - priority(a.body) ||
+          a.body.position.distanceSquared(p) - b.body.position.distanceSquared(p)
+        )
+      })
     let mass = 0
     this.axis.setFromUnitVectors(up, player.up)
     this.angle = 0

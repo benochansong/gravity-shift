@@ -71,6 +71,9 @@ export class GravityFieldManager {
     g.physics.world.addEventListener('removeBody', removed)
     signal.addEventListener('abort', () => g.physics.world.removeEventListener('removeBody', removed))
   }
+  register(body: Body, resistance: number) {
+    this.resistance.set(body, resistance)
+  }
   resistanceOf = (body: Body) =>
     Math.max(0, Math.min(1, (this.resistance.get(body) ?? 0) + (this.modifiers.get(body) ?? 0)))
   get power() {
@@ -173,6 +176,7 @@ export class GravityFieldManager {
     const combat = this.g.combat
     if (combat?.challenge) combat.active = true
     this.g.advanced?.combos.field(f)
+    this.g.destruction?.field(f)
     this.effects.start(f)
     return f
   }

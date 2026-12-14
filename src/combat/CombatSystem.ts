@@ -8,6 +8,7 @@ import { combatConfig as cfg } from './CombatConfig'
 
 import { fieldZones } from '../levels/FieldLab'
 import { apocalypseZones } from '../levels/ApocalypseLab'
+import { cityZones } from '../levels/DestructionCity'
 import { advancedConfig } from '../advanced/AdvancedCombatConfig'
 import { fieldConfig } from '../fields/GravityFieldConfig'
 export class CombatSystem {
@@ -35,6 +36,7 @@ export class CombatSystem {
       this.key = 'gravity-shift.apocalypse.best'
       this.left = this.duration = advancedConfig.challenge
     }
+    if (g.city) this.key = 'gravity-shift.destruction.best'
     this.abilities = new AbilityManager(g)
     this.fx = new CombatEffects(g, this.abilities)
     g.renderer.scene.add(this.fx)
@@ -44,6 +46,10 @@ export class CombatSystem {
       o.maxSpeed = cfg.maxSpeed
     }
     g.player.bounds = { x: 36, y: 36, z: 36 }
+    if (g.city) {
+      g.player.bounds = g.city.bounds
+      for (const o of g.physics.objects) o.bounds = g.city.bounds
+    }
     this.abilities.onCast = (type, power, o) => {
       this.fx.cast(type, power, o)
       if (type === 'wave' && power === 1 && !this.fx.reduced) this.slow = 0.085
@@ -52,11 +58,13 @@ export class CombatSystem {
     try {
       this.best = Number(localStorage.getItem(this.key)) || 0
     } catch {}
-    document.querySelector('header small')!.textContent = g.apocalypseLab
-      ? 'GRAVITY APOCALYPSE LAB'
-      : g.fieldLab
-        ? 'GRAVITY FIELD LABORATORY'
-        : 'GRAVITY COMBAT LAB'
+    document.querySelector('header small')!.textContent = g.city
+      ? 'GRAVITY DESTRUCTION CITY'
+      : g.apocalypseLab
+        ? 'GRAVITY APOCALYPSE LAB'
+        : g.fieldLab
+          ? 'GRAVITY FIELD LABORATORY'
+          : 'GRAVITY COMBAT LAB'
     for (const id of ['combat', 'race', 'training', 'reduceLabel']) get(id).hidden = false
     get('count').textContent = String(g.physics.objects.filter((o) => o.body.mass).length)
     get('reduce').addEventListener(
@@ -65,10 +73,10 @@ export class CombatSystem {
       { signal },
     )
     get('training').innerHTML = zones
-      .slice(0, g.apocalypseLab ? apocalypseZones.length : zones.length)
+      .slice(0, g.city ? cityZones.length : g.apocalypseLab ? apocalypseZones.length : zones.length)
       .map(
         ([id, title], i) =>
-          `<button data-zone="${i}">${id} · ${g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
+          `<button data-zone="${i}">${id} · ${g.city ? cityZones[i] : g.apocalypseLab ? apocalypseZones[i] : g.fieldLab ? fieldZones[i] : title}</button>`,
       )
       .join('')
     get('training')
@@ -85,7 +93,7 @@ export class CombatSystem {
       })
   }
   get challenge() {
-    return this.zone === (this.g.apocalypseLab ? 4 : 5)
+    return this.zone === (this.g.apocalypseLab && !this.g.city ? 4 : 5)
   }
   slowMotion() {
     this.slow = 0.08
@@ -103,7 +111,10 @@ export class CombatSystem {
   }
   action(code: string) {
     if (code === 'KeyG') {
-      this.select((this.zone + 1) % (this.g.apocalypseLab ? apocalypseZones.length : zones.length))
+      this.select(
+        (this.zone + 1) %
+          (this.g.city ? cityZones.length : this.g.apocalypseLab ? apocalypseZones.length : zones.length),
+      )
       return
     }
     if (code === 'KeyF') {
@@ -139,6 +150,7 @@ export class CombatSystem {
     const { impact } = this.abilities
     if (!this.left) return
     impact.resolve()
+    this.g.destruction?.finish()
     for (const [obj, robot] of this.g.combatLab!.units) {
       if (robot.respawn <= 0) continue
       robot.respawn -= config.step
@@ -198,11 +210,13 @@ export class CombatSystem {
     get('combat').innerHTML =
       `밀기 ${status(cd.push)}　당기기 ${held ? '유지' : status(cd.pull)}　투척 ${status(cd.throw)}<br>충격파 ${status(cd.wave)}　명중 ${impact.hits}　최대 연쇄 ${impact.bestChain}`
     const [id, label] = zones[this.zone]
-    const title = this.g.apocalypseLab
-      ? apocalypseZones[this.zone]
-      : this.g.fieldLab
-        ? fieldZones[this.zone]
-        : label
+    const title = this.g.city
+      ? cityZones[this.zone]
+      : this.g.apocalypseLab
+        ? apocalypseZones[this.zone]
+        : this.g.fieldLab
+          ? fieldZones[this.zone]
+          : label
     const clock = this.challenge
       ? this.left
         ? this.active

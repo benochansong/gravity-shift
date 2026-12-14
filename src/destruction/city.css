@@ -1,0 +1,87 @@
+#ruins,
+#danger {
+  position: absolute;
+  font: 700 12px/1.6 Arial;
+  background: #071225db;
+  border: 1px solid #c0ecff46;
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+#ruins {
+  left: var(--pad);
+  top: calc(var(--pad) + 250px);
+  min-width: 226px;
+}
+#ruins b {
+  color: #ffbe6e;
+  letter-spacing: 0.08em;
+}
+#danger {
+  top: 64%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffc069;
+}
+#danger:empty {
+  display: none;
+}
+.city #advanced small {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.city #summary {
+  max-width: 95vw;
+  width: max-content;
+}
+.city.apocalypse #debug {
+  top: calc(var(--pad) + 335px);
+  font-size: 10px;
+  line-height: 1.35;
+}
+@media (max-height: 740px), (max-width: 1100px) {
+  #ruins {
+    zoom: 0.81;
+    top: 332px;
+  }
+  .city.apocalypse #debug {
+    top: 340px;
+  }
+}
+@media (max-height: 680px), (max-width: 800px) {
+  #ruins {
+    zoom: 0.73;
+    top: 285px;
+  }
+  .city.apocalypse #debug {
+    top: 275px;
+  }
+}
+@media (max-height: 540px) {
+  #ruins {
+    top: 269px;
+    zoom: 0.62;
+  }
+  .city.apocalypse #debug {
+    top: 112px;
+    right: 6px;
+    left: auto;
+  }
+  .city:has(#debug:not([hidden])) #spatial {
+    visibility: hidden;
+  }
+}
+@media (max-width: 599px) {
+  #ruins {
+    top: 352px;
+    left: 50%;
+    transform: translateX(-50%);
+    zoom: 0.75;
+  }
+  .city #focus {
+    font-size: 9px;
+  }
+  .city.apocalypse #debug {
+    top: 135px;
+    font-size: 9px;
+  }
+}

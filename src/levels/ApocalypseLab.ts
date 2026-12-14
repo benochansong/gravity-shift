@@ -3,32 +3,24 @@ import * as C from 'cannon-es'
 import { TrainingDummy } from '../combat/TrainingDummy'
 import type { PhysicsObject } from '../objects/PhysicsObject'
 import type { PhysicsWorld } from '../physics/PhysicsWorld'
-import { config } from '../config/GameConfig'
-import type { Game } from '../core/Game'
-import { batch, box, dark, ice, light, mesh, steel, texture, glow } from '../utils/mesh'
+import { TrainingOrbs } from './TrainingOrbs'
+import { batch, box, dark, ice, light, mesh, steel, texture } from '../utils/mesh'
 import { crate, drum, sphere } from './Cargo'
 import { tiles } from './Materials'
 
 export const apocalypseZones = ['BLACK HOLE', 'SHIELD', 'COLLAPSE', 'COMBO', 'APOCALYPSE']
 const letters = 'ABCDE'
-export class ApocalypseLab {
+export class ApocalypseLab extends TrainingOrbs {
   readonly zone = Math.max(
     0,
     letters.indexOf((new URLSearchParams(location.search).get('zone') || 'A')[0].toUpperCase()),
   )
   readonly units = new Map<PhysicsObject, TrainingDummy>()
-  readonly orbs: PhysicsObject[] = []
-  readonly incoming = new Set<C.Body>()
-  private timeout = 1
-  private flight = new Map<C.Body, number>()
-  forget(b: C.Body) {
-    this.incoming.delete(b)
-    this.flight.delete(b)
-  }
-  shots = 0
+
   private batches: { items: PhysicsObject[]; parts: T.InstancedMesh[] }[] = []
   private clock = new T.Group()
   constructor(scene: T.Scene, physics: PhysicsWorld) {
+    super()
     const color = [0xbf79ff, 0x26ffdf, 0x74cbff, 0xffaf48, 0xff4876][this.zone]
     const led = light(color),
       room = new T.Group()
@@ -138,64 +130,12 @@ export class ApocalypseLab {
       for (const item of items) item.model.scale.multiply(proto.scale)
       this.batches.push({ items, parts })
     })
-    if (this.zone === 1 || this.zone === 4) {
-      const mat = light(0xff7447)
-      for (const [x, z] of [
-        [-14, 12],
-        [14, 12],
-        [0, 26],
-        [-10, 22],
-        [10, 22],
-      ]) {
-        const model = new T.Group()
-        model.position.set(x, 1.24, z)
-        mesh(model, new T.SphereGeometry(0.46, 16, 12), mat)
-        glow(model, 0xff7420, 0, 0, 0, 2, 0.68)
-        scene.add(model)
-        this.orbs.push(physics.dynamic(model, new C.Sphere(0.46), 14))
-        mesh(scene, new T.TorusGeometry(0.83, 0.055, 6, 32), mat, x, 1.24, z).lookAt(0, 1.24, 12)
-      }
-    }
+    if (this.zone === 1 || this.zone === 4) this.stations(scene, physics)
   }
   select(i: number) {
     location.assign('?map=apocalypse&zone=' + letters[i])
   }
-  reset() {
-    this.timeout = 1
-    this.shots = 0
-    this.incoming.clear()
-    this.flight.clear()
-  }
-  tick(g: Game) {
-    if (!this.orbs.length || (g.combat!.challenge && !g.combat!.active)) return
-    for (const [b, life] of this.flight) {
-      if (life <= 0) {
-        this.flight.delete(b)
-        this.incoming.delete(b)
-      } else this.flight.set(b, life - config.step)
-    }
-    this.timeout -= config.step
-    if (this.timeout > 0) return
-    this.timeout = 1.15
-    const o = this.orbs[this.shots++ % this.orbs.length],
-      b = o.body
-    if (
-      !b.world ||
-      g.advanced!.owns(b) ||
-      g.combat!.abilities.held === o ||
-      o.spawn.distanceTo(g.player.body.position) < 2
-    )
-      return
-    g.advanced!.forget(b)
-    g.physics.gravity.resolver.unregister(b)
-    o.reset()
-    const time = Math.max(0.4, b.position.distanceTo(g.player.body.position) / 19)
-    g.player.body.position.vsub(b.position, b.velocity)
-    b.velocity.scale(1 / time, b.velocity)
-    b.velocity.addScaledVector(-0.5 * time, g.physics.world.gravity, b.velocity)
-    this.incoming.add(b)
-    this.flight.set(b, time + 0.12)
-  }
+
   update(dt: number) {
     this.clock.rotation.z += dt * 0.065
     for (const { items, parts } of this.batches) {

@@ -48,6 +48,7 @@ export class ImpactSystem {
     for (const b of g.physics.world.bodies) this.before.set(b, new C.Vec3())
   }
   unregister(body: C.Body) {
+    if (this.targeting.surface === body) this.targeting.surface = undefined
     this.sources.delete(body)
     this.before.delete(body)
     if (this.recent?.bodies.includes(body)) this.recent = undefined

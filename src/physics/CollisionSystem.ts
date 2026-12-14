@@ -24,6 +24,13 @@ export class CollisionSystem {
     const box = new T.Box3().setFromCenterAndSize(center, size)
     this.solids.push(box)
     this.cameraBoxes.push(box.clone().expandByScalar(0.19))
+    return box
+  }
+  remove(box: T.Box3) {
+    const i = this.solids.indexOf(box)
+    if (i < 0) return
+    this.solids.splice(i, 1)
+    this.cameraBoxes.splice(i, 1)
   }
 
   // Reorient the compound collider without embedding a cap in a nearby wall.

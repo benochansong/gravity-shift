@@ -78,7 +78,7 @@ export class GravityAbilityCoordinator {
     const c = this.g.combat!
     if (code === 'Cancel') this.cancel()
     if (code === 'KeyJ') {
-      c.select(4)
+      c.select(this.g.city ? 5 : 4)
       return true
     }
     if (!['KeyF', 'KeyC', 'EndKeyC', 'KeyX', 'KeyU'].includes(code)) return false
@@ -109,6 +109,12 @@ export class GravityAbilityCoordinator {
   transition(v: GravityVolume) {
     if (v.phase === 3) {
       if (v === this.hole) this.combos.explode(v.source!)
+      this.g.destruction?.blast(
+        v.source!,
+        v.focus,
+        v === this.hole ? cfg.hole.burstRadius : cfg.collapse.radius,
+        v === this.hole ? 400 + 200 * this.hole.power : 1150,
+      )
       const ultimate = v === this.collapse
       this.effects.flash(v.focus, ultimate ? 0x80eaff : 0xca72ff, ultimate ? 30 : cfg.hole.burstRadius)
       if (!this.g.combat!.fx.reduced) {

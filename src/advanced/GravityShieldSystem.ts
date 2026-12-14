@@ -53,6 +53,7 @@ export class GravityShieldSystem extends OrbitalObjectManager {
     })
     if (sorted.length) {
       advanced!.combos.fired(src)
+      this.g.destruction?.combat.volley(src, sorted)
       advanced!.audio.play('volley')
       advanced!.effects.flash(this.g.player.model.position, 0x71ffff, 5)
     }

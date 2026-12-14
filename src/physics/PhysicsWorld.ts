@@ -19,14 +19,14 @@ export class PhysicsWorld {
   }
 
   fixed(center: T.Vector3, size: T.Vector3) {
-    this.collisions.add(center, size)
-    this.world.addBody(
-      new C.Body({
-        position: new C.Vec3(center.x, center.y, center.z),
-        shape: new C.Box(new C.Vec3(size.x / 2, size.y / 2, size.z / 2)),
-        material: new C.Material({ friction: 0.65, restitution: 0.42 }),
-      }),
-    )
+    const box = this.collisions.add(center, size)
+    const body = new C.Body({
+      position: new C.Vec3(center.x, center.y, center.z),
+      shape: new C.Box(new C.Vec3(size.x / 2, size.y / 2, size.z / 2)),
+      material: new C.Material({ friction: 0.65, restitution: 0.42 }),
+    })
+    this.world.addBody(body)
+    return { body, box }
   }
 
   dynamic(model: T.Object3D, shape: C.Shape, mass: number) {

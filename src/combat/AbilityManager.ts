@@ -66,6 +66,7 @@ export class AbilityManager {
       this.impact.sources.delete(o.body)
       this.g.fields?.combos?.pull(o.body)
       this.g.advanced?.combos.move(o.body)
+      this.g.destruction?.combat.reuse(o.body)
       this.onCast?.('pull', 1, o)
     }
     if (code === 'Attack') {
@@ -109,6 +110,13 @@ export class AbilityManager {
       if (push) this.g.advanced?.combos.move(o.body)
       else this.g.advanced?.combos.wave(source)
     }
+    if (!push)
+      this.g.destruction?.blast(
+        source,
+        this.origin.copy(this.g.player.body.position),
+        range,
+        45 + power * 235,
+      )
     this.affected = hits.length
     this.cooldown[type] = cfg[type].cooldown
     this.onCast?.(type, power)
