@@ -27,6 +27,31 @@ class ContactFlags extends C.ArrayCollisionMatrix {
   }
 }
 
+// Cannon sorts by AABB lower bounds. For box arenas the upper bound of
+// the current body is enough to terminate the scan, even for long thin slabs.
+// Keep Cannon's filtering, pair order and narrow phase.
+class ArenaSweep extends C.SAPBroadphase {
+  override collisionPairs(world: C.World, first: C.Body[], second: C.Body[]) {
+    if (!this.useBoundingBoxes || this.axisIndex !== 0) return super.collisionPairs(world, first, second)
+    if (this.dirty) {
+      this.sortList()
+      this.dirty = false
+    }
+    const bodies = this.axisList
+    for (let i = 0; i < bodies.length; i++) {
+      const a = bodies[i],
+        upper = a.aabb.upperBound.x
+      for (let j = i + 1; j < bodies.length; j++) {
+        const b = bodies[j]
+        if (b.aabb.lowerBound.x > upper) break
+        if (!a.aabb.overlaps(b.aabb) || !this.needBroadphaseCollision(a, b)) continue
+        first.push(a)
+        second.push(b)
+      }
+    }
+  }
+}
+
 class SimulationWorld extends C.World {
   override collisionMatrix = new ContactFlags()
   override collisionMatrixPrevious = new ContactFlags()
@@ -45,7 +70,7 @@ export class PhysicsWorld {
   readonly objects: PhysicsObject[] = []
 
   constructor() {
-    this.world.broadphase = new C.SAPBroadphase(this.world)
+    this.world.broadphase = new ArenaSweep(this.world)
     ;(this.world.solver as C.GSSolver).iterations = 14
     this.world.defaultContactMaterial.friction = 0.43
     this.world.defaultContactMaterial.restitution = 0.18
@@ -80,6 +105,9 @@ export class PhysicsWorld {
   }
 
   step() {
+    // For dense rubble, solve one averaged friction pair per contact patch.
+    // Cannon still generates the normal contacts used for damage and grounding.
+    this.world.narrowphase.enableFrictionReduction = this.objects.length >= 120
     this.world.step(config.step)
     for (const object of this.objects) object.recover()
   }

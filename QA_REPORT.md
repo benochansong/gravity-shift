@@ -1,8 +1,55 @@
-# GRAVITY SHIFT · 출시 후보 QA
+# GRAVITY SHIFT · V1.0.0 QA
+
+**GO · Windows PC 기술 출시 판정** · 2026-12-14 · 기준 커밋 82fb231
+
+최종 코드에서 확인한 범위에 미해결 P0 또는 출시 차단 P1은 없다. Windows에서 키보드와 마우스, WebGL 2 및 Web Audio를 사용할 수 있는 환경을 기준으로 했다. 심한 부하에서 순간적인 지연은 남는다. 아래 RC1 결과와 구분해 최신 결과를 먼저 기록했다.
+
+## 코드와 회귀 검증
+
+- RC2에서 `npm test -- --workers=3 --output=playwright-report/reg16` 124개가 한 번의 실행에서 모두 통과했다. 소요 시간은 13분이다. 120개 기존 시험에 runtime 4개를 추가했다. RC2와 정식 빌드 간 게임 소스는 동일하고 표시 버전과 잠금 파일 버전을 올렸다.
+- 310개 바디를 생성해 회전·수면·제거·재배치 시 전수 비교한 충돌 후보가 일치했다. 30·60·120Hz 및 긴 프레임의 고정 스텝 수와 30 FPS 제한, 스텝 내 정지 후 중복 콜백 방지, 페이지 복원 이벤트와 자원 해제를 확인했다.
+- 전환·재시작·메뉴 복귀 각 20회, 본편과 NEW GAME+ 각각 57구역, 10개 스테이지, 코어 격파·최종 탈출과 엔딩, 스킬트리·성장·보상·저장 복구, 러시 네 규칙과 51웨이브 시험이 포함된다. 캠페인 경로는 준비한 저장과 위치·목표·전투 보조를 사용했다. 버전 1~4 읽기와 손상 복구도 검사했다.
+- [성능과 메모리](PERFORMANCE_REPORT.md)에서 이전 대비 개선과 변동을 함께 기록했다. 10분 연속 고웨이브 전투의 실제 WebGL 자원과 JS 힙을 표본 조사했다. 심각한 누수나 게임 중단을 재현하지 못했다.
+
+## 피격을 허용한 보스전 추가 검증
+
+[보스 자동 조작](tools/pilot.cjs)은 보스 실험실의 스테이지별 초기 체력과 해금 능력, AI, 공격 판정과 피해를 사용한다. 전투 중 무적, 직접 피해, 보스 페이즈 건너뛰기, 체력·게이지 보충을 사용하지 않았다. 격파 뒤 게임이 자체적으로 켜는 보호는 제외한다. 물리를 고정 스텝으로 진행하고 카메라를 캐릭터 중심에서 목표에 맞추며 이동·충전·밀기·회피를 자동화했다. 사람의 조작 난이도나 캠페인 연속 완주를 평가하는 시험은 아니다.
+
+|보스|페이즈|EASY 종료 HP|NORMAL 종료 HP|NORMAL 전투 시계 초|
+|---|---:|---:|---:|---:|
+|IRON WARDEN|3|53|68|49.64|
+|SKY DEVOURER|3|44|64|63.85|
+|GRAVITY TITAN|4|87|59|175.94|
+|EVENT HORIZON|4|45|40|158.35|
+|GRAVITY CORE|5|93|94|138.73|
+
+- [EASY](docs/release/pilot-EASY.json)는 다섯 전투에서 모두 승리했다. [NORMAL 기본](docs/release/pilot-NORMAL.json)에서는 앞의 두 보스에 패했다. [예고 후 회피](docs/release/pilot-NORMAL-evade.json)에서는 두 번째부터 다섯 번째까지 격파했다.
+- 첫 보스는 [반대 방향](docs/release/pilot-NORMAL-evade-flank.json), [돌진](docs/release/pilot-NORMAL-evade-charge.json), [방어](docs/release/pilot-NORMAL-evade-guard.json), [거리 유지](docs/release/pilot-NORMAL-evade-spacing.json)에서 패했다. [전진을 멈추는 거리 변경](docs/release/pilot-NORMAL-evade-sweep.json)에서는 3·5·2·6m에서 패한 후 3.5m에서 승리했다. 모든 성공 기록에서 보스 HP 0과 페이즈 이력을 확인했다. 여러 시도 중 성공한 기록으로, 난이도 조정이나 승률 추정의 근거로 사용하지 않았다.
+
+## 정식 배포본
+
+[V1.0.0 실행 기록](docs/release/production-1.0.0.json) · Windows 헤드리스, 로컬 하위 경로 /gravity-shift/, 1366×768. 새 프로필과 내보낸 저장, 복원한 프로필을 사용했다. 개발용 게임 객체가 없고 10개 스테이지 카드 로드와 포인터 잠금, 전체화면, Web Audio, 설정·저장 파일 왕복, 브라우저 재실행이 통과했다. 01 E 상승 지점의 시험 저장을 가져와 이동 입력으로 탈출하고 02가 다시 로드되는지 확인했다. 다음 값은 탐색부터 시험에서 준비를 확인한 시점까지의 단일 관측값이다.
+
+|브라우저|첫 게임 진입 ms|다음 스테이지 ms|시험 오류|
+|---|---:|---:|---:|
+|Chrome 158|2636|986|0|
+|Edge 159|2456|1087|0|
+|Firefox 162|3578|4333|0|
+
+- Playwright에서 탭을 바꾸면 자동 포커스 때문에 문서가 계속 표시 상태로 남았다. [임시 프로필 탭 시험](docs/release/tabs-1.0.0.json)에서 Chrome과 Edge의 실제 hidden → visible 순서, 일시 정지, 포인터 해제와 재잠금을 검사했다. [별도 창 시험](docs/release/window-1.0.0.json)에서 복귀 후 음향·포인터와 최신 이어하기 메뉴를 검사했다. Windows WebKit은 보조 시험이다. macOS Safari, 운영체제 Alt+Tab과 사람의 완주·피로도는 검증하지 않았다.
+- 이전 [RC2 배포본](docs/release/production-1.0.0-rc.2.json), [탭](docs/release/tabs-1.0.0-rc.2.json), [창](docs/release/window-1.0.0-rc.2.json) 결과를 함께 보관했다. 창 시험의 states가 비어 있는 경우 실제 탭 숨김 검증은 별도 탭 시험에만 의존한다.
+- 타입 검사와 빌드, Oxlint, npm audit 취약점 0건, 정적 검사와 라이선스 고지 확인을 수행했다. Windows ZIP은 1,697,891바이트다. 18개 항목이 모두 dist와 SHA-256 기준으로 일치했다. ZIP SHA-256은 `cc5646ca744d564a9ed890da12d3c80c0e93aab1848cf2d4844cb3d5c2087ac0`이다.
+- 판정은 [출시 체크리스트](RELEASE_CHECKLIST.md)를 따른다. 공식 호스팅, 공개 태그와 GitHub Release는 실행하지 않았다.
+
+---
+
+## 이전 시험 기록 · RC1
+
+아래 수치와 판정은 첫 출시 후보 시점의 기록이다. 최신 결과는 위의 V1.0.0 항목을 적용한다.
 
 2026-12-14 · Windows · V1.0.0-rc.1 · 기준 커밋 31a60a4에서 이어서 검증
 
-## 판정과 근거
+### RC1 판정과 근거
 
 **CONDITIONAL GO**. 현재 재현한 필수 경로에 미해결 P0나 진행 차단 P1은 없었다. 대규모 파괴 시 긴 프레임과 별도 실기 평가가 남았다. 공개 배포와 V1.0.0 태그는 보류했다. 아래의 통과는 기재한 시험 범위에 한정한다.
 

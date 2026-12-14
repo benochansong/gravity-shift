@@ -106,13 +106,11 @@ async function run(channel) {
       p.once('dialog', (x) => x.accept())
       await Promise.all([
         p.waitForEvent('load'),
-        p
-          .locator('.dashboard input[type=file]')
-          .setInputFiles({
-            name: 'save.json',
-            mimeType: 'application/json',
-            buffer: Buffer.from(JSON.stringify(d)),
-          }),
+        p.locator('.dashboard input[type=file]').setInputFiles({
+          name: 'save.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(JSON.stringify(d)),
+        }),
       ])
       await p.waitForSelector('#difficulty')
     }
@@ -186,6 +184,9 @@ async function run(channel) {
     results.push(await run(name))
   fs.mkdirSync('docs/release', { recursive: true })
   if (process.argv.length === 2)
-    fs.writeFileSync('docs/release/production.json', JSON.stringify({ version, results }, null, 2) + '\n')
+    fs.writeFileSync(
+      'docs/release/production-' + version + '.json',
+      JSON.stringify({ version, results }, null, 2) + '\n',
+    )
   if (results.some((r) => r.errors.length)) process.exitCode = 1
 })()

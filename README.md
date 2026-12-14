@@ -1,6 +1,6 @@
 # GRAVITY SHIFT — 중력의 반역자
 
-**V1.0.0-rc.1 · PC 브라우저용 싱글 플레이 출시 후보**　[시작하기](GAME_GUIDE.md) · [검증 결과](QA_REPORT.md) · [출시 판정](RELEASE_CHECKLIST.md)
+**V1.0.0 · Windows PC 브라우저용 싱글 플레이**　[시작하기](GAME_GUIDE.md) · [검증 결과](QA_REPORT.md) · [출시 판정](RELEASE_CHECKLIST.md)
 
 중력의 방향을 바꾸고, 공간을 지배하며, 무너지는 세계를 무기로 활용하라.
 
@@ -9,6 +9,10 @@
 **DEFY GRAVITY. BREAK REALITY.**
 
 ![SKY DEVOURER 전투](docs/screenshots/boss.jpg)
+
+## 지원 환경
+
+Windows에서 Chrome 158, Edge 159, Firefox 162로 배포본을 검사했습니다. 키보드와 마우스를 사용합니다. Radeon 880M, Chrome, 1920×1080 창의 MEDIUM 설정을 권장합니다. 대규모 붕괴와 블랙홀이 겹치는 순간 일시적으로 끊길 수 있습니다. [성능 기록](PERFORMANCE_REPORT.md)에서 측정 조건을 확인하세요. Safari와 모바일은 지원 확인 대상에서 제외합니다.
 
 ## 처음 실행하기
 

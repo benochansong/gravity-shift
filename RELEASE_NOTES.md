@@ -1,6 +1,6 @@
-# GRAVITY SHIFT — 중력의 반역자 · V1.0.0-rc.1
+# GRAVITY SHIFT — 중력의 반역자 · V1.0.0
 
-**CONDITIONAL GO** · PC 브라우저용 로컬 출시 후보
+**GO** · Windows PC 브라우저용 정식 빌드 · 2026-12-14
 
 중력의 방향을 바꾸고, 공간을 지배하며, 무너지는 세계를 무기로 활용하라.
 
@@ -14,6 +14,8 @@
 
 [플레이 가이드](GAME_GUIDE.md) · [실제 화면](docs/screenshots/README.md) · [실행 방법](DEPLOYMENT.md) · [변경 기록](CHANGELOG.md)
 
-사람의 전체 무보조 완주, 장시간 안정성, 저사양 기기의 대규모 파괴 성능과 실기 접근성 평가는 남아 있습니다. [출시 조건](RELEASE_CHECKLIST.md)과 [남은 문제](KNOWN_ISSUES.md)를 확인하세요. 이번 후보에는 공개 배포와 정식 버전 태그가 포함되지 않습니다.
+빠르게 중력을 바꿔 잔해를 휘두르는 전투에서 긴 프레임을 줄였습니다. 01 E에서 상승하면서 전진하고 회랑 틈으로 내려가는 방법을 안내합니다. 권장 설정은 Windows PC의 Chrome과 MEDIUM입니다. 대규모 파괴가 겹치는 순간 끊김이 남을 수 있습니다.
+
+사람의 무보조 완주, 저사양 기기, 장시간 플레이의 피로도와 접근성은 더 확인해야 합니다. [출시 조건](RELEASE_CHECKLIST.md)과 [남은 문제](KNOWN_ISSUES.md)를 확인하세요. 이번 작업에는 공개 배포와 정식 버전 태그가 포함되지 않습니다.
 
 **DEFY GRAVITY. BREAK REALITY.**

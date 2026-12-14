@@ -373,6 +373,8 @@ export class CampaignManager {
       const k = this.objective.current
       const hints: Partial<Record<typeof k, string>> = {
         wall: '왼쪽 벽에 착지하세요. 기둥에 막히면 1로 내려와 뒤쪽으로 돌아가세요.',
+        rise: '2로 상승하면서 바로 전진하세요. 천장 가로대 전에 상승 표식을 통과하세요.',
+        drop: '회랑 사이 빈 곳에서 1로 내려가세요. 잔해는 옆으로 피하거나 뛰어넘으세요.',
         roof: '2로 천장에 착지하고 마름모 안으로 이동하세요.',
         carry: '금속구는 5초 동안만 잡힙니다. 가까이 다가가 다시 당기세요.',
         field: '바닥 가까이 조준해 오른쪽 방향장을 만드세요. Backspace로 물체를 복구합니다.',

@@ -1,0 +1,171 @@
+[
+  {
+    "stage": 3,
+    "playerHP": 0,
+    "taken": 100,
+    "hp": 1530,
+    "secs": 62.908333333330404,
+    "history": [
+      0,
+      1
+    ],
+    "shots": 153,
+    "moves": 218,
+    "broken": 3,
+    "ultimate": 0,
+    "end": 1538,
+    "state": "ATTACK_EXECUTE",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley"
+    ],
+    "zone": 4
+  },
+  {
+    "stage": 4,
+    "playerHP": 0,
+    "taken": 155,
+    "hp": 25,
+    "secs": 104.47500000002921,
+    "history": [
+      0,
+      1,
+      2
+    ],
+    "shots": 59,
+    "moves": 839,
+    "broken": 5,
+    "ultimate": 0,
+    "end": 561,
+    "state": "ATTACK_EXECUTE",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley",
+      "zero",
+      "hole"
+    ],
+    "zone": 4
+  },
+  {
+    "stage": 6,
+    "playerHP": 92,
+    "taken": 68,
+    "hp": 0,
+    "secs": 170.4500000000093,
+    "history": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "shots": 485,
+    "moves": 1101,
+    "broken": 4,
+    "ultimate": 2,
+    "end": 2956,
+    "state": "DEFEATED",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley",
+      "zero",
+      "hole",
+      "collapse"
+    ],
+    "zone": 3
+  },
+  {
+    "stage": 9,
+    "playerHP": 74,
+    "taken": 66,
+    "hp": 0,
+    "secs": 105.98333333336375,
+    "history": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "shots": 47,
+    "moves": 793,
+    "broken": 4,
+    "ultimate": 2,
+    "end": 226,
+    "state": "DEFEATED",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley",
+      "zero",
+      "hole",
+      "collapse"
+    ],
+    "zone": 4
+  },
+  {
+    "stage": 10,
+    "playerHP": 100,
+    "taken": 39,
+    "hp": 0,
+    "secs": 120.85000000004224,
+    "history": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "shots": 160,
+    "moves": 895,
+    "broken": 6,
+    "ultimate": 2,
+    "end": 5155,
+    "state": "DEFEATED",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley",
+      "zero",
+      "hole",
+      "collapse"
+    ],
+    "zone": 3
+  }
+]

@@ -35,3 +35,22 @@ node tools/verify.cjs
 본편 저장 키는 `gravity-shift.campaign.v1`이고 내부 데이터 버전은 4다. 접미사 previous는 직전 정상본이다. 가져오기와 수동 복구 시 별도 시각별 백업을 둘 수 있다. v1~3은 decode에서 순차 이전한다. 새 필드를 추가할 때 이전 형식의 기본값, 잘못된 입력 거부, 내보내기와 재가져오기, 두 탭의 변경 충돌, 본편과 NG+ 분리를 검사한다. 파일 제한은 3,000,000바이트다. 로컬 기록은 사용자가 수정할 수 있어 온라인 순위의 신뢰 근거로 사용할 수 없다.
 
 버전의 기준은 package.json이다. `npm version <버전> --no-git-tag-version`으로 잠금 파일도 맞춘 뒤 README·변경 기록·출시 노트·체크리스트를 함께 갱신하고 verify를 실행한다. 배포 파일, 로컬 환경설정, 시험용 기록과 로그는 커밋하지 않는다.
+
+## 추가 검증
+
+5174 개발 서버를 띄우고 별도의 콘솔에서 실행한다. 도구마다 임시 프로필을 사용한다. 성능 측정 중에는 다른 부하 시험을 종료한다. 아래 도구는 측정 파일을 갱신하므로 기준 데이터를 보관한 뒤 실행한다.
+
+```sh
+node tools/pilot.cjs EASY
+node tools/pilot.cjs NORMAL --evade
+node tools/pilot.cjs NORMAL --evade --sweep
+node tools/soak.cjs 10
+node tools/battle.cjs --trace
+node tools/battle.cjs --portal
+```
+
+- pilot은 조준 방향과 전진·횡이동, 중력 전환, 충전·밀기와 궁극기를 자동화한다. 스테이지별 해금 상태를 사용한다. 무적이나 피해량을 주입하지 않는다. 결과는 playwright-report 아래에 생성한다. 패배한 전투가 있으면 종료 코드 1을 반환한다. --sweep은 첫 보스만 대상으로 전진을 멈추는 거리를 변경하며 첫 승리에서 중단한다.
+- soak은 전투를 끊지 않도록 55웨이브에 적을 보충하며 게이지와 무적을 사용한다. 30초마다 GC 후 메모리와 그래픽 객체 생성·삭제 차이를 기록한다. 30초 시료 대비 마지막 시료의 힙 증가 16MiB 미만, 이벤트 리스너 증가 8개 이하, 종류별 WebGL 객체 증가 32개 이하를 점검한다. 이 기준은 회귀 탐지용이다.
+- battle의 before·bounded·after는 각 코드 상태에서 얻은 파일명이다. 인수만 변경해서 이전 코드를 재현할 수 없다. trace는 현재 빌드에서 가장 긴 프레임이 발생한 시점과 능력 요청 순서를 기록한다. portal은 두 관문 입구에 플레이어를 배치한다.
+- 프로덕션 미리보기에서 `npm run test:release`에 이어 `node tools/tabs.cjs`와 `node tools/window.cjs --headed`를 실행한다. tabs는 기본 설치 경로의 Chromium 계열 브라우저를 임시 프로필과 파이프로 연결해 실제 hidden과 visible 순서를 확인한다. window는 격리된 Chrome과 Edge 창을 열며 Windows WebKit 비교에는 `npx playwright install webkit`이 필요하다. 이는 macOS Safari 인증을 의미하지 않는다.
+- 최종 기록을 생성한 후 `node tools/verify.cjs --release`로 버전별 프로덕션 결과와 19개 페이즈, 자원 추적 및 관문 통과 기록을 검사한다. 이 명령은 기존 JSON을 확인한다. 새 시험은 위의 도구를 별도로 실행한다.

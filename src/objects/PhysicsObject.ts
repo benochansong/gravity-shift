@@ -43,13 +43,10 @@ export class PhysicsObject {
       this.reset()
       return true
     }
-    for (const [v, max] of [
-      [b.velocity, this.maxSpeed],
-      [b.angularVelocity, 18],
-    ] as const) {
-      const speed = v.length()
-      if (speed > max) v.scale(max / speed, v)
-    }
+    const speed = b.velocity.lengthSquared()
+    if (speed > this.maxSpeed * this.maxSpeed) b.velocity.scale(this.maxSpeed / Math.sqrt(speed), b.velocity)
+    const angular = b.angularVelocity.lengthSquared()
+    if (angular > 18 * 18) b.angularVelocity.scale(18 / Math.sqrt(angular), b.angularVelocity)
     return false
   }
 

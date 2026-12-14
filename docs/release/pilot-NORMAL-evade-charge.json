@@ -1,0 +1,32 @@
+[
+  {
+    "stage": 3,
+    "playerHP": 0,
+    "taken": 120,
+    "hp": 2277,
+    "secs": 70.76666666666905,
+    "history": [
+      0,
+      1
+    ],
+    "shots": 75,
+    "moves": 442,
+    "broken": 3,
+    "ultimate": 0,
+    "end": 2277,
+    "state": "ATTACK_EXECUTE",
+    "powers": [
+      "shift",
+      "push",
+      "pull",
+      "throw",
+      "dash",
+      "wave",
+      "local",
+      "crush",
+      "shield",
+      "volley"
+    ],
+    "zone": 4
+  }
+]

@@ -2,12 +2,15 @@
 const { chromium } = require('playwright')
 const fs = require('node:fs')
 ;(async () => {
-  const release = process.argv.includes('--release')
+  const compare = ['before', 'bounded', 'after', 'hd', 'city', 'portal', 'trace'].find((x) =>
+    process.argv.includes('--' + x),
+  )
+  const release = !!compare || process.argv.includes('--release')
   if (release) fs.mkdirSync('docs/release', { recursive: true })
   const profile = process.argv.includes('--stages')
-  const hd = process.argv.includes('--1080')
+  const hd = compare === 'hd' || process.argv.includes('--1080')
   const quality = process.argv.includes('--quality')
-  const highOnly = process.argv.includes('--high')
+  const highOnly = !!compare || process.argv.includes('--high')
   const b = await chromium.launch({
     channel: 'chrome',
     args: ['--enable-unsafe-swiftshader', '--enable-precise-memory-info'],
@@ -21,28 +24,38 @@ const fs = require('node:fs')
     p.on('console', (m) => {
       if (m.type() === 'error') console.error(m.text().slice(0, 300))
     })
+    if (compare)
+      await p.addInitScript(() => {
+        let state = 42015
+        Math.random = () => ((state = Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296
+      })
     await p.goto('/')
-    const scenarios = profile
-      ? [
-          [1, 0, 2],
-          [2, 2, 2],
-          [4, 2, 2],
-          [6, 1, 2],
-          [7, 3, 2],
-          [9, 2, 2],
-          [10, 3, 2],
-        ]
-      : highOnly || hd
-        ? Array.from({ length: 3 }, () => ['battle', 1, hd ? 1 : 2])
-        : [
-            ['battle', 1, 0],
-            ['battle', 1, 1],
-            ['battle', 1, 2],
-            ['rush', 1, 2],
-            ['endless', 29, 2],
-            ['rush', 5, 2],
-            ['endless', 49, 2],
-          ]
+    const scenarios =
+      compare === 'city'
+        ? Array.from({ length: 3 }, () => [2, 2, 2])
+        : compare === 'portal'
+          ? [[9, 2, 2]]
+          : profile
+            ? [
+                [1, 0, 2],
+                [2, 2, 2],
+                [4, 2, 2],
+                [6, 1, 2],
+                [7, 3, 2],
+                [9, 2, 2],
+                [10, 3, 2],
+              ]
+            : highOnly || hd
+              ? Array.from({ length: 3 }, () => ['battle', 1, hd ? 1 : 2])
+              : [
+                  ['battle', 1, 0],
+                  ['battle', 1, 1],
+                  ['battle', 1, 2],
+                  ['rush', 1, 2],
+                  ['endless', 29, 2],
+                  ['rush', 5, 2],
+                  ['endless', 49, 2],
+                ]
     for (const [mode, round, q] of scenarios) {
       const target = await p.evaluate(
         async ([mode, round, q]) => {
@@ -72,7 +85,7 @@ const fs = require('node:fs')
       await p.goto(target)
       await p.keyboard.press('w')
       const stats = await p.evaluate(
-        async ([mode, q, releaseMetrics]) => {
+        async ([mode, q, releaseMetrics, probe]) => {
           const g = window.game,
             m = g.enemies,
             p = g.presentation,
@@ -126,6 +139,10 @@ const fs = require('node:fs')
             }
           }
           const times = []
+          let worst = 0,
+            worstAt = 0,
+            worstPhase = 0
+          const portals = probe && g.stage.late.portals
           let last = 0,
             draw = 0,
             physics = 0,
@@ -142,6 +159,7 @@ const fs = require('node:fs')
             if ([1, 4].includes(mode)) g.input.keys.add('KeyW')
             if (mode === 4) g.shift(1)
             if (mode === 9) {
+              if (probe) m.waves.spawn.queue.push('Soldier', 'Drone', 'Guardian', 'Assassin')
               g.fields.cast('zero', g.player.model.position.clone(), g.player.up.clone(), 1)
               g.fields.cast(
                 'local',
@@ -158,6 +176,7 @@ const fs = require('node:fs')
                 1900,
               )
           }
+          const dropped = g.loop.droppedSeconds || 0
           const start = (last = now())
           let phase = 0,
             holeFrames = 0,
@@ -165,6 +184,18 @@ const fs = require('node:fs')
           while (last - start < (mode === 6 ? 15500 : stages ? 4800 : 12000)) {
             await new Promise(requestAnimationFrame)
             const t = now()
+            if (t - last > worst) {
+              worst = t - last
+              worstAt = t - start
+              worstPhase = phase
+            }
+            if (portals && portals.progress < 2 && t - start > 700 + 1900 * portals.progress) {
+              const body = g.player.body
+              body.position.copy(portals.gate)
+              body.velocity.setZero()
+              body.aabbNeedsUpdate = true
+              body.wakeUp()
+            }
             times.push(t - last)
             last = t
             if (stages || releaseMetrics) {
@@ -213,12 +244,18 @@ const fs = require('node:fs')
               ? { ...parts, lights, meshes, shots, bodies, triangles: triangles / frames }
               : {}),
             renderer,
+            droppedSeconds: (g.loop.droppedSeconds || 0) - dropped,
             holeFrames,
             collapseFrames,
             ready,
             frames,
             fps: (1000 * frames) / (last - start),
             ms: (last - start) / frames,
+            over50: times.filter((x) => x > 50).length,
+            worst,
+            worstAt,
+            worstPhase,
+            ...(portals ? { crossings: portals.progress } : {}),
             p99: times[Math.ceil(0.99 * frames) - 1],
             calls: draw / frames,
             physics: physics / frames,
@@ -236,24 +273,28 @@ const fs = require('node:fs')
             Object.entries(summary).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(3) : v]),
           )
         },
-        [mode, q, release],
+        [mode, q, release, compare === 'portal'],
       )
       const { renderer, ...result } = stats
+      if (compare === 'portal' && (stats.crossings !== 2 || !stats.peakAI || stats.paused))
+        throw Error(JSON.stringify(stats))
       report.renderer = renderer
       report.samples.push({ mode, round, q, ...result })
       console.log(mode, round, q, result.fps, result.p99, result.peakAI, result.peakDebris, result.paused)
       fs.writeFileSync(
-        release
-          ? 'docs/release/' + (hd ? 'medium1080' : profile ? 'stages' : 'battle') + '.json'
-          : hd
-            ? 'docs/quality/medium1080.json'
-            : profile
-              ? 'docs/quality/stages.json'
-              : quality
-                ? 'docs/quality/after.json'
-                : highOnly
-                  ? 'docs/visual/high.json'
-                  : 'docs/visual/battle.json',
+        compare
+          ? 'docs/release/rc2-' + compare + '.json'
+          : release
+            ? 'docs/release/' + (hd ? 'medium1080' : profile ? 'stages' : 'battle') + '.json'
+            : hd
+              ? 'docs/quality/medium1080.json'
+              : profile
+                ? 'docs/quality/stages.json'
+                : quality
+                  ? 'docs/quality/after.json'
+                  : highOnly
+                    ? 'docs/visual/high.json'
+                    : 'docs/visual/battle.json',
         JSON.stringify(report, null, 2) + '\n',
       )
     }

@@ -9,6 +9,10 @@ import './presentation/display.css'
 import './ui/interface.css'
 document.getElementById('boot')?.remove()
 let active: Game | undefined
+// A restored tab can hold a superseded checkpoint, run ticket or menu.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) location.reload()
+})
 document.addEventListener(
   'webglcontextlost',
   (event) => {
@@ -62,13 +66,7 @@ else {
       if (map === 'combat' && new URLSearchParams(location.search).get('zone') === 'F') game.combat?.select(5)
       if (import.meta.env.DEV) Object.assign(window, { game })
       if (import.meta.hot) import.meta.hot.dispose(() => game.dispose())
-      window.addEventListener(
-        'pagehide',
-        (e) => {
-          if (!e.persisted) game.dispose()
-        },
-        { once: true },
-      )
+      window.addEventListener('pagehide', () => game.dispose())
     } catch (e) {
       loader.innerHTML =
         '<h2>실행 오류 · WebGL과 저장소를 확인하세요</h2><button>다시 시도</button>　<a href="./">메뉴</a>'

@@ -40,7 +40,7 @@ export const lab: StageConfig = {
     },
     {
       name: 'REACTOR MELTDOWN',
-      radio: '경보  /  격납고 과열. 경고등이 켜지면 바닥에서 떨어지십시오.',
+      radio: '경보  /  격납고 과열. 2로 상승하면서 전진해 첫 표식을 통과하세요.',
       timer: 90,
       hazard: 'fall',
       goals: ['rise', 'drop'],

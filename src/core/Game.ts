@@ -447,6 +447,7 @@ export class Game {
   }
 
   dispose() {
+    if (this.listeners.signal.aborted) return
     this.boss?.cleanup()
     this.enemies?.clear()
     this.advanced?.stop()
