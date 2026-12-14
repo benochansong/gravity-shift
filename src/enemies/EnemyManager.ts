@@ -217,8 +217,9 @@ export class EnemyManager {
     const jammers = [...this.units.values()].filter(
       (e) => e.kind === 'Nullifier' && !e.dead && e.specialEnd > this.time,
     )
-    const jam = (p: V) => jammers.some((e) => e.pos.distanceToSquared(p) < skills.jam.radius ** 2)
-    this.suppressed = jam(this.player)
+    const jam = (p: V) =>
+      jammers.some((e) => e.pos.distanceToSquared(p) < (skills.jam.radius + (e.enhanced ? 2 : 0)) ** 2)
+    this.suppressed = jam(this.player) || !!g.stage?.late?.suppressed(this.player)
     for (const e of this.units.values()) {
       if (e.dead) continue
       g.fields!.register(

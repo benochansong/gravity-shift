@@ -1,3 +1,5 @@
+import { encounter, type BossPort } from './BossEncounter'
+export type { BossPort } from './BossEncounter'
 import { Vector3 } from 'three'
 import type { Game } from '../core/Game'
 import { enemyCodes, hints, type Goal, type Point } from './StageConfig'
@@ -5,6 +7,20 @@ import type { StageLoader } from './StageLoader'
 import { config } from '../config/GameConfig'
 import { duration } from './StageRegistry'
 export const titles: Record<Goal | 'exit', string> = {
+  network: '발전 코어 차단',
+  tune: '단자 조율',
+  ride: '녹색 원반 위에 탑승',
+  dock: '원반 높이 4m 이상에서 L',
+  reroute: '새 회랑 위에서 L · 경로 고정',
+  portal: '차원문 통과',
+  cargoGate: '녹색 구체를 보라색 문에 투척',
+  links: '외곽 연결 장치 파괴',
+  jammer: '교란기 파괴 또는 부대 전멸',
+  districts: '중력 구역 조사',
+  forceSeal: 'L · 힘의 봉인 해제',
+  spaceSeal: 'L · 공간의 봉인 해제',
+  controlSeal: 'L · 통제의 봉인 해제',
+  vacate: 'F · 붉은 장벽에 블랙홀 생성',
   train: '조작 훈련',
   wall: '3 · 왼쪽 벽면 착지',
   roof: '2 · 천장의 표식에 착지',
@@ -24,14 +40,6 @@ export const titles: Record<Goal | 'exit', string> = {
   data: 'L · GRAVITY CORE 좌표 복사',
   power: '전력 공급',
   exit: '다음 구역으로',
-}
-export interface BossPort {
-  start(
-    arena: string,
-    spawn: Vector3,
-    camera: Vector3,
-    events: { phase: (n: number) => void; defeated: () => void },
-  ): void
 }
 export class EncounterManager {
   waves: string[]
@@ -58,10 +66,15 @@ export class EncounterManager {
     if (this.boss || m.waves.left || m.time < this.next) return
     if (z.elite && this.port) {
       this.boss = true
-      this.port.start(z.elite, new Vector3(0, 8, -5), new Vector3(6, 5, 17), {
-        phase: (n) => (this.intro = 'PHASE ' + n),
-        defeated: () => (this.defeated = true),
-      })
+      this.port.start(
+        encounter(
+          this.g,
+          this.stage,
+          z.elite,
+          () => (this.defeated = true),
+          (n) => (this.intro = 'PHASE ' + n),
+        ),
+      )
       return
     }
     if (!this.waves.length) return
@@ -121,6 +134,7 @@ export class ObjectiveManager {
     const k = this.current
     if (k === 'train') return this.training + '　[H 생략]'
     if (k === 'carry' && !this.carried) return '우클릭 유지 · 녹색 구체 잡기'
+    if (k === 'fight' && this.encounter.boss) return this.stage.zone.elite!
     if (k === 'fight')
       return (
         (this.stage.zone.elite ? '엘리트 부대' : '경비 부대') +
@@ -129,11 +143,13 @@ export class ObjectiveManager {
         '/' +
         this.encounter.total
       )
-    return titles[k]
+    return this.stage.late?.label(k) ?? titles[k]
   }
   position(k = this.current) {
     const m = this.g.enemies!,
       p = this.target
+    const late = this.stage.late?.point(k)
+    if (late) return p.copy(late)
     if (k === 'fight') {
       let min = Infinity
       for (const e of m.units.values()) {
@@ -187,6 +203,8 @@ export class ObjectiveManager {
       this.moved = true
     const near = (k: Goal | 'exit', r = 3.2) => p.distanceTo(new Vector3(...stage.points[k]!)) < r
     const check = (k: Goal) => {
+      const extra = stage.late?.check(k, g, this)
+      if (extra !== undefined) return extra
       const o = stage.cores.get(k)
       if (o) {
         const f = g.physics.gravity.resolver.field(o.body)
@@ -262,7 +280,7 @@ export class HazardManager {
     if (z.timer) this.left = Math.max(0, this.left - config.step)
     const period = z.hazard === 'pulse' ? 10 : 14
     const cycle = time % period
-    if (z.timer || z.hazard === 'pulse') {
+    if (!this.s.late && (z.timer || z.hazard === 'pulse')) {
       if (cycle > period - 3) {
         this.warning = '중력 전환 ' + Math.ceil(period - cycle) + '초 · 1–6 수동 우선'
         if (this.alarm !== this.turn) {
@@ -279,6 +297,7 @@ export class HazardManager {
       const at = 6 + 7 * this.fallen
       if (time > at - 2) this.warning = '붕괴 임박 · 중앙 회랑 이탈'
       if (time > at) {
+        if (this.s.late) g.sound.tone(185, 34, 0.11, 0.65, 'sawtooth')
         const n = this.s.supports[this.fallen++]
         if (n && !n.removed)
           g.destruction!.hit(n, {
@@ -290,6 +309,7 @@ export class HazardManager {
           })
       }
     }
+    if (this.s.late) this.warning = this.s.late.before(g, time, last) || this.warning
     const shuttle = this.s.shuttle
     if (shuttle) {
       this.s.update(time)

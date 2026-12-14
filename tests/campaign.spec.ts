@@ -12,10 +12,10 @@ test('checkpoint boundaries, stage economy, ordered and full replay', () => {
   expect(selectStage(d, 5)).toBe(false)
   for (const s of stages) {
     const counts = s.zones.map((z) => (z.foes || '').replaceAll(' ', '').length).reduce((a, b) => a + b, 0)
-    expect(counts).toBeGreaterThanOrEqual([15, 25, 35, 40, 50][s.id - 1])
+    expect(counts).toBeGreaterThanOrEqual([15, 25, 35, 40, 50, 55, 60, 80, 65, 80][s.id - 1])
     expect(d.cp.stage).toBe(s.id)
     const powers = unlocked(s.id, s.zones.length - 1)
-    expect(powers.includes('collapse')).toBe(s.id === 5)
+    expect(powers.includes('collapse')).toBe(s.id >= 5)
     d.powers = powers
     const r = result(d, { ...empty(), seconds: 120, taken: 50 })
     expect(r.first).toBeTruthy()
@@ -92,10 +92,11 @@ test('menu, camera, jump, gravity tutorial, checkpoint reload, resume and corrup
   await other.getByText('백업 후 복구').click()
   await expect(other.locator('[data-cmd="1"]')).toBeDisabled()
 })
-test('chapter I | all zones, restored entry states, gated physics and assisted transitions', async ({
+test('chapter I + II | all zones, restored entry states, gated physics and assisted transitions', async ({
   page,
 }) => {
-  test.setTimeout(600000)
+  test.setTimeout(1200000)
+  await page.routeWebSocket(/.*/, () => {}) // Ignore Vite reloads during the full checkpoint replay.
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto('/')
@@ -167,7 +168,68 @@ test('chapter I | all zones, restored entry states, gated physics and assisted t
         if (s.cores.size) o.reset()
         for (const k of s.zone.goals) {
           const p = s.points[k] ?? [0, 1, 0]
-          if (k === 'fight') {
+          const l = s.late!
+          const go = (axis = 0) => {
+            const a = l.point(k)!
+            move(a.x, a.y, a.z, axis)
+            c.action('KeyL')
+            steps(2)
+          }
+          if (k === 'network') {
+            for (const i of [2, 0, 1, 3]) {
+              energy.value = 100
+              g.fields!.cast(
+                (['zero', 'crush', 'local', 'local'] as const)[i],
+                l.nodes[i].position,
+                o.target.set(1, 0, 0),
+              )
+              steps(3)
+            }
+          } else if (k === 'tune') {
+            go()
+            go(1)
+          } else if (k === 'districts') {
+            for (let i = 0; i < 5 && !o.completed.has(k); i++) go()
+          } else if (k === 'ride' || k === 'dock') {
+            for (let i = 0; i < 1200 && !o.completed.has(k); i++) {
+              const a = l.arena.deck.position
+              if (i === 0 || (!l.arena.contact && i % 90 === 0)) move(a.x, a.y + 1.38, a.z)
+              c.action('KeyL')
+              g.step()
+            }
+          } else if (k === 'reroute') {
+            steps(900)
+            go()
+          } else if (k === 'portal') {
+            for (let i = 0; i < 5 && !o.completed.has(k); i++) {
+              steps(144)
+              go()
+            }
+          } else if (k === 'cargoGate') {
+            const a = l.portals.gates[0].ring.position,
+              b = s.cores.get(k)!.body
+            b.wakeUp()
+            b.position.set(a.x, a.y, a.z + 3)
+            b.velocity.set(0, 0, -12)
+            steps(36)
+          } else if (k === 'jammer' || k === 'links') {
+            for (const n of k === 'jammer' ? [l.jam!] : l.links)
+              g.destruction!.hit(n, {
+                amount: 5000,
+                id: 'link' + n.id,
+                point: n.center,
+                direction: o.target.set(0, 0, -1),
+                depth: 0,
+              })
+            steps(4)
+          } else if (k === 'vacate') {
+            move(0, 1, 20)
+            g.view.camera.position.set(0, 2, 20)
+            g.view.camera.lookAt(l.barrier!.center)
+            g.advanced!.action('KeyF')
+            steps(90)
+          } else if (k.endsWith('Seal')) go()
+          else if (k === 'fight') {
             for (let i = 0; i < 6500 && !o.encounter.clear; i++) {
               g.step()
               for (const e of m.units.values()) if (!e.dead) m.damage.hit(e, 9999, 'fixture' + e.id)
@@ -275,15 +337,23 @@ test('chapter I | all zones, restored entry states, gated physics and assisted t
       if (last) {
         await expect(page.locator('#outcome')).toContainText('CLEAR')
         console.log('stage', await page.locator('#outcome').innerText())
-        if (stage.id !== 5) await page.getByText('다음 스테이지 →').click()
+        if (stage.id === 5) await expect(page.locator('#outcome')).toContainText('CHAPTER I COMPLETE')
+        if (stage.id !== 10) await page.getByText('다음 스테이지 →').click()
       }
     }
   }
-  await expect(page.locator('#outcome')).toContainText('CHAPTER I COMPLETE')
+  await expect(page.locator('#outcome')).toContainText('CHAPTER II COMPLETE')
   const end = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key)
-  expect(end.logs).toHaveLength(10)
+  expect(end.logs).toHaveLength(20)
   expect(end.gp).toBeGreaterThan(6100)
   expect(end.finished).toBe(true)
+  expect(end.cp.stage).toBe(10)
+  expect(end.elite).toHaveLength(5)
+  expect(end.bosses).toHaveLength(0)
+  expect(end.previewClear).toBe(true)
+  expect(end.endingSeen).toBe(false)
+  await page.getByText('메인 메뉴', { exact: true }).click()
+  await expect(page.locator('#campaign-menu')).toBeVisible()
   expect(errors).toEqual([])
 })
 test('all difficulties | timer fail, pause and checkpoint reconstruction', async ({ page }) => {

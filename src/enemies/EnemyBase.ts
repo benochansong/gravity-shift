@@ -37,6 +37,16 @@ export class EnemyStateMachine {
     this.since = now
   }
 }
+const variants: Record<Kind, [string, number, number]> = {
+  Soldier: ['OVERLOAD SOLDIER', 1.08, 0.78],
+  Drone: ['PHANTOM DRONE', 1.24, 0.93],
+  Guardian: ['TITAN GUARDIAN', 1.05, 1],
+  Anchor: ['OMEGA ANCHOR', 1, 1],
+  Assassin: ['VOID ASSASSIN', 1.18, 0.95],
+  Reflector: ['PRISM REFLECTOR', 1.1, 1],
+  Nullifier: ['CORE NULLIFIER', 1.1, 0.96],
+  Controller: ['DIMENSION CONTROLLER', 1.06, 1],
+}
 export class EnemyBase extends EnemyStateMachine {
   readonly effects = new StatusEffects()
   readonly spec
@@ -95,9 +105,22 @@ export class EnemyBase extends EnemyStateMachine {
     readonly object: PhysicsObject,
     readonly id: number,
     hpFactor: number,
+    readonly enhanced = false,
   ) {
     super()
-    this.spec = types[kind]
+    const base = types[kind],
+      [name, motion, delay] = variants[kind]
+    this.spec = enhanced
+      ? {
+          ...base,
+          name,
+          speed: base.speed * motion,
+          cooldown: base.cooldown * delay,
+          damage: base.damage + (kind === 'Soldier' ? 2 : 0),
+        }
+      : base
+    if (enhanced && kind === 'Anchor') this.mount *= 1.4
+    if (enhanced && kind === 'Guardian') this.plates = this.plates.map((n, i) => n * (i === 0 ? 1.6 : 1.25))
     this.hp = this.max = Math.round(this.spec.hp * hpFactor)
     this.body = object.body
     this.resist = this.spec.resist

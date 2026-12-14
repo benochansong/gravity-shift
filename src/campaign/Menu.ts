@@ -87,7 +87,7 @@ export function menu() {
       '',
       '<label><input type="checkbox" id="replay"> 재도전 시 누적 능력 사용</label><div class="stage-grid">' +
         cards +
-        '</div><p>STAGE 06 — 10　 /　 CHAPTER II 준비 중</p>',
+        '</div><p>CHAPTER II　 /　 THE COLLAPSE OF REALITY</p>',
       links,
       [
         ['parkour', '파쿠르'],
@@ -126,7 +126,9 @@ export function menu() {
       '<h2>GRAVITY SHIFT</h2><p>중력의 반역자　/　2187</p><p>Three.js · cannon-es · Web Audio · TypeScript</p><p>절차식 모델과 게임 엔진 연출로 제작한 싱글 플레이 캠페인</p>',
     ]
     root.innerHTML =
-      '<div class="menu-copy"><small>ORBITAL ARCHIVE　 /　 2187　　 CH. 01</small><h1>GRAVITY <em>SHIFT</em></h1><p>중력의 반역자　　' +
+      '<div class="menu-copy"><small>ORBITAL ARCHIVE　 /　 2187　　 CH. ' +
+      ((d?.open ?? 1) > 5 ? '02' : '01') +
+      '</small><h1>GRAVITY <em>SHIFT</em></h1><p>중력의 반역자　　' +
       level +
       '　 /　' +
       (d?.gp ?? 0) +

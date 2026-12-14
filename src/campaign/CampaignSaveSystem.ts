@@ -18,7 +18,7 @@ export type Stats = ReturnType<typeof empty>
 export const checkpoint = (stage = 1, zone = 0) => ({
   stage,
   zone,
-  position: [...spawn] as number[],
+  position: stage === 7 && zone === 4 ? [0, 23, 18] : ([...spawn] as number[]),
   heading: [0, 0, 0, 1],
   gravity: 0,
   hp: 100,
@@ -30,10 +30,21 @@ export const checkpoint = (stage = 1, zone = 0) => ({
   devices: [] as string[],
   powers: unlocked(stage, zone),
   replay: false,
+  retries: 0,
+  side: [false, false, false],
+  advanced: 0,
 })
 type RecordBook = { score: number; time: number; grade: number; bonus: boolean[] }
 export const fresh = () => ({
-  version: 1,
+  version: 2,
+  campaignClear: false,
+  endingSeen: false,
+  previewClear: false,
+  elite: [] as string[],
+  bosses: [] as string[],
+  totals: empty(),
+  eligibility: { plus: false, rush: false, endless: false, master: false },
+  milestones: {} as Record<number, string[]>,
   difficulty: 'NORMAL',
   settings: {} as Record<string, string | boolean>,
   open: 1,
@@ -53,8 +64,34 @@ export function read(): CampaignProgress | null {
   const d = JSON.parse(raw) as CampaignProgress,
     c = d.cp,
     s = stages[c.stage - 1]
+  if (d.version === 1) {
+    const prior = { ...d }
+    Object.assign(d, fresh(), prior, { version: 2 })
+    d.cp = { ...checkpoint(c.stage, c.zone), ...c }
+    if (d.records?.[5]) {
+      d.open = Math.max(6, d.open)
+      if (d.finished) {
+        d.cp = checkpoint(6)
+        d.finished = false
+      }
+      d.powers = [...new Set([...d.powers, ...unlocked(6, 0)])]
+    }
+  }
   if (
-    d.version !== 1 ||
+    d.version !== 2 ||
+    !d.totals ||
+    !d.milestones ||
+    !Array.isArray(d.elite) ||
+    !Array.isArray(d.bosses) ||
+    !Array.isArray(d.cp.side) ||
+    !d.eligibility ||
+    d.cp.side.length !== 3 ||
+    d.cp.side.some((x) => typeof x !== 'boolean') ||
+    !Number.isFinite(d.cp.retries) ||
+    !Number.isFinite(d.cp.advanced) ||
+    !Object.entries(empty()).every(
+      ([k, v]) => typeof v === 'boolean' || Number.isFinite(d.totals[k as keyof Stats]),
+    ) ||
     !s?.zones[c.zone] ||
     !levels.includes(d.difficulty) ||
     !Number.isInteger(d.open) ||
@@ -82,8 +119,13 @@ export function read(): CampaignProgress | null {
     !Number.isInteger(c.gravity) ||
     c.gravity < 0 ||
     c.gravity > 5 ||
+    Object.keys(d.records).some((id) => !stages[Number(id) - 1] || String(Number(id)) !== id) ||
     Object.values(d.records).some(
-      (r) => !r || !Array.isArray(r.bonus) || ![r.time, r.grade, r.score].every(Number.isFinite),
+      (r) =>
+        !r ||
+        !Array.isArray(r.bonus) ||
+        !balance.ranks[r.grade] ||
+        ![r.time, r.grade, r.score].every(Number.isFinite),
     )
   )
     throw Error('손상되었거나 호환되지 않는 저장본')
@@ -107,6 +149,7 @@ export function selectStage(d: CampaignProgress, id: number, replay = false) {
 }
 export function optional(d: CampaignProgress, t: Stats) {
   const id = d.cp.stage
+  if (id >= 6) return [...d.cp.side]
   return [d.logs.some((i) => Math.floor(i / 2) === id - 1), t.combo >= 4 + id * 2, t.clean]
 }
 export function result(d: CampaignProgress, t: Stats) {
@@ -125,18 +168,28 @@ export function result(d: CampaignProgress, t: Stats) {
     count * 50 +
     logs * 25 +
     (t.taken === 0 ? 100 : 0) +
-    (record ? 50 : 0)
+    (record ? 50 : 0) +
+    (id >= 6 ? Math.min(300, 5 * (t.blocks + t.dodges) + 20 * d.cp.advanced) : 0)
   d.records[id] = {
     score: Math.max(score, old?.score || 0),
     grade: Math.max(grade, old?.grade || 0),
     time: Math.min(t.seconds, old?.time ?? Infinity),
     bonus: bonus.map((v, i) => v || !!old?.bonus[i]),
   }
+  const a = d.totals
+  for (const k of ['kills', 'seconds', 'blocks', 'dodges', 'environment', 'taken'] as const) a[k] += t[k]
+  a.score += score
+  a.combo = Math.max(a.combo, t.combo)
+  a.style = Math.max(a.style, t.style)
+  d.milestones[id] = [...new Set([...(d.milestones[id] || []), ...d.cp.completed])]
   d.gp += gp
   d.open = Math.min(stages.length, Math.max(d.open, id + 1))
   if (id < stages.length) selectStage(d, id + 1)
   else {
     d.finished = true
+    d.campaignClear = true
+    d.previewClear ||= !d.bosses.includes('GRAVITY CORE')
+    d.eligibility = { plus: true, rush: d.bosses.length >= 5, endless: true, master: true }
     d.cp = checkpoint(id)
   }
   return { score, grade: balance.ranks[grade], gp, record, count, logs, first: !old }

@@ -4,7 +4,12 @@ import { forge } from './forge'
 import { sky } from './sky'
 import { orbit } from './orbit'
 import type { Power } from './StageConfig'
-export const stages = [lab, city, forge, sky, orbit]
+import { overload } from './Overload'
+import { skyline } from './Skyline'
+import { fortress } from './Fortress'
+import { rift } from './Rift'
+import { core } from './Core'
+export const stages = [lab, city, forge, sky, orbit, overload, skyline, fortress, rift, core]
 export const stageName = (id: number) => 'STAGE ' + String(id).padStart(2, '0')
 export const unlocked = (id: number, index: number): Power[] =>
   stages

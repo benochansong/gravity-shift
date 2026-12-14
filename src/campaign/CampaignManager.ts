@@ -286,7 +286,8 @@ export class CampaignManager {
       const { stage, zone } = this.s,
         fast = !!this.hazard.warning || this.g.battle!.engaged
       this.music = this.time + (fast ? 0.52 : 1.3)
-      const base = [87, 110, 55, 147, 65][stage.id - 1]
+      if (this.s.late) this.s.late.sound(this.g, this.time, fast)
+      const base = [87, 110, 55, 147, 65, 48, 82, 98, 41, 54][stage.id - 1]
       const exterior = zone.name === 'OUTER SPACE WALK'
       this.g.sound.tone(
         base,
@@ -328,7 +329,9 @@ export class CampaignManager {
         }
       }
     const prior = this.objective.current
-    if (this.objective.tick()) {
+    const exiting = this.objective.tick()
+    s.late?.track(g, this.objective, this.time, this.hazard.left)
+    if (exiting) {
       this.transition()
       return
     }
@@ -367,6 +370,10 @@ export class CampaignManager {
   retry() {
     if (!this.over) {
       this.close()
+      if (this.s.late) {
+        this.s.cp.retries++
+        this.persist()
+      }
       location.reload()
     }
   }
@@ -384,15 +391,25 @@ export class CampaignManager {
     const { g, s } = this,
       { cp, zone, stage, data } = s,
       t = this.stats()
+    if (zone.elite && !this.objective.encounter.boss && !data.elite.includes(zone.elite))
+      data.elite.push(zone.elite)
+    if (s.late) {
+      cp.side = s.late.side
+      cp.advanced += g.battle!.combo.unique.size
+    }
     const next = cp.zone + 1
     if (next < stage.zones.length) {
       const n = checkpoint(stage.id, next)
       n.stats = t
+      n.side = cp.side
+      n.advanced = cp.advanced
       n.replay = cp.replay
       if (n.replay) n.powers = [...new Set([...data.powers, ...n.powers])]
       n.completed = [...cp.completed, ...zone.goals.map((k) => cp.zone + '-' + k)]
       n.broken = [...cp.broken, ...g.city!.nodes.filter((o) => o.removed).map((o) => cp.zone + '-' + o.id)]
-      n.devices = n.completed.filter((x) => /switch|field|press|zero|data|uplink/.test(x))
+      n.devices = n.completed.filter((x) =>
+        /switch|field|press|zero|data|uplink|network|Seal|portal|links|jammer/.test(x),
+      )
       n.hp = Math.min(100, Math.max(75, g.enemies!.damage.health + 30))
       n.energy = Math.min(100, Math.max(70, g.battle!.energy.value + 30))
       n.gauge = g.advanced!.gauge.value
@@ -403,6 +420,8 @@ export class CampaignManager {
       this.cut(stage.ending, () => {
         this.close()
         this.over = true
+        if (stage.id === 10 && this.elapsed >= stage.ending.length * 2.65) data.endingSeen = true
+        cp.completed.push(...zone.goals.map((k) => cp.zone + '-' + k))
         const r = result(data, t)
         this.commit(() => this.report(r, t))
       })
@@ -416,14 +435,20 @@ export class CampaignManager {
     this.panel.querySelector('button')!.onclick = () => this.commit(next)
   }
   private report(r: ReturnType<typeof result>, t: Stats) {
-    const last = this.s.data.finished
+    const d = this.s.data,
+      last = d.finished,
+      a = d.totals
     this.panel.innerHTML =
       '<small>' +
       stageName(this.s.stage.id) +
       ' CLEAR　 /　' +
       (r.record ? 'NEW RECORD' : 'REPLAY') +
       '</small><h2>' +
-      (last ? 'CHAPTER I COMPLETE' : this.s.stage.name) +
+      (last
+        ? 'CHAPTER II COMPLETE · ENDING PREVIEW'
+        : this.s.stage.id === 5
+          ? 'CHAPTER I COMPLETE'
+          : this.s.stage.name) +
       '</h2><strong>' +
       r.grade +
       '　' +
@@ -456,7 +481,30 @@ export class CampaignManager {
       this.s.data.gp +
       ' GP</p>' +
       (last
-        ? '<p>CHAPTER II — THE COLLAPSE OF REALITY　 /　 준비 중</p>'
+        ? '<p>GRAVITY SHIFT　 /　 Three.js · cannon-es · Web Audio</p><p>누적 ' +
+          Math.ceil(a.seconds) +
+          '초 · ' +
+          a.score +
+          ' PTS · ' +
+          a.kills +
+          ' 처치 · ' +
+          a.combo +
+          ' HIT · ' +
+          balance.ranks[a.style] +
+          ' · 환경 ' +
+          a.environment +
+          ' · 기록 ' +
+          d.logs.length +
+          '/20</p><p>' +
+          Object.entries(d.records)
+            .map(
+              ([id, r]) =>
+                id + ' ' + balance.ranks[r.grade] + ' (' + r.score + ' · ' + Math.ceil(r.time) + '초)',
+            )
+            .join('　') +
+          '</p><p>' +
+          (d.previewClear ? '임시 전투 완료 · 정식 보스 대기' : '최종 보스 격파') +
+          '　 /　 스테이지 재도전 가능</p>'
         : '<a href="?map=campaign">다음 스테이지 →</a>') +
       '<a href="/">메인 메뉴</a>'
   }
@@ -472,11 +520,23 @@ export class CampaignManager {
         opening ? 21 + 6 * u : 20 - 12 * u,
       )
       camera.lookAt(0, opening ? 2 : 6, opening ? 13 : -12)
+      const ending = s.stage.id === 10 && s.zone.timer && o.current === 'exit'
+      if (ending) s.late?.art.dawn(g, u)
+      else if (s.late) {
+        s.late.art.tick(this.time + this.elapsed)
+        const high = s.stage.id === 7 || s.zone.elite === 'GRAVITY CORE'
+        camera.position.set(Math.sin(u * 4) * 12, high ? 19 - 13 * u : 4 + 7 * u, 24 - 7 * u)
+        camera.lookAt(0, high ? 10 : 7, -9)
+      }
       s.capsule.scale.setScalar(1 + u * 0.1)
       const index = Math.floor(this.elapsed / 2.65)
       if (index !== this.spoken) {
         this.spoken = index
-        g.sound.tone(opening ? 880 : 380, opening ? 350 : 600, 0.045, 0.36, 'triangle')
+        if (ending) {
+          const note = [196, 247, 294, 392, 440, 494, 392, 294, 196][index] ?? 196
+          g.sound.tone(note, note, 0.06, 2.5, 'triangle')
+          g.sound.tone(note * 1.5, note * 1.5, 0.033, 2.5)
+        } else g.sound.tone(opening ? 880 : 380, opening ? 350 : 600, 0.045, 0.36, 'triangle')
         this.cinema.innerHTML =
           '<small>' +
           stageName(s.stage.id) +
@@ -498,7 +558,9 @@ export class CampaignManager {
     const behind = v.z > 1 || v.z < -1
     const x = behind ? Math.cos(angle) * 0.86 : Math.min(0.86, Math.max(-0.86, v.x))
     const y = behind ? Math.sin(angle) * 0.72 : Math.min(0.72, Math.max(-0.72, -v.y))
-    this.compass.style.left = 50 + x * 50 + '%'
+    // Reserve the two side panels when the beacon projects off camera.
+    const edge = y < 0.14 ? Math.max(0.3, 1 - 640 / innerWidth) : 0.84
+    this.compass.style.left = 50 + Math.max(-edge, Math.min(edge, x)) * 50 + '%'
     this.compass.style.top = 50 + y * 50 + '%'
     this.compass.textContent = (behind ? '↶ ' : '◇ ') + Math.round(d) + ' m'
     s.marker.position.copy(p)
@@ -506,7 +568,7 @@ export class CampaignManager {
     s.marker.visible = o.current !== 'fight' && d > 2
     if (this.time < this.redraw) return
     this.redraw = this.time + 0.075
-    const opt = optional(s.data, this.stats())
+    const opt = s.late?.side ?? optional(s.data, this.stats())
     const timer = s.zone.timer ? '　' + Math.ceil(this.hazard.left) + 's' : ''
     const label = s.zone.parallel
       ? o.tasks
@@ -535,8 +597,10 @@ export class CampaignManager {
       label +
       '　' +
       (this.time < this.notice ? '✓ 저장됨' : 'R 재시작 · Y 물체 복구') +
-      '</small><p>선택　' +
-      ['로그', 4 + s.stage.id * 2 + '타', '무피해 전투']
+      '</small>' +
+      (s.late ? '<small>' + s.late.readout(g, this.time) + '</small>' : '') +
+      '<p>선택　' +
+      (s.late?.labels ?? ['로그', 4 + s.stage.id * 2 + '타', '무피해 전투'])
         .map((n, i) => (opt[i] ? '✓ ' : '○ ') + n)
         .join('　') +
       '</p>'

@@ -60,7 +60,7 @@ export class EnemyDamageHandler {
         side = d.dot(new V().crossVectors(e.up, e.forward)),
         height = d.dot(e.up)
       const plate = Math.abs(side) > 0.66 ? (side < 0 ? 2 : 3) : d.dot(e.forward) < 0 ? 1 : 0
-      if (height > -0.38 && height < 1.08) {
+      if (height > -0.38 && height < (e.enhanced ? 1.24 : 1.08)) {
         const prev = e.plates[plate]
         e.plates[plate] = Math.max(0, prev - (motion ? ev.raw : amount))
 
@@ -146,7 +146,7 @@ export class EnemyDamageHandler {
       )
         continue
       const offset = ally.pos.clone().sub(e.pos)
-      if (ally !== e && (offset.dot(incoming) < 0 || offset.length() > 4)) continue
+      if (ally !== e && (offset.dot(incoming) < 0 || offset.length() > (ally.enhanced ? 6 : 4))) continue
       if (!ally.hits.has('reflect' + source.id)) {
         for (const [k, t] of ally.hits) if (t <= m.time) ally.hits.delete(k)
         ally.hits.set('reflect' + source.id, m.time + 1)

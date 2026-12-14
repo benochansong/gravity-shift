@@ -148,6 +148,17 @@ export class EnemyCombatSystem {
           skills.field.radius,
           skills.field.duration,
         )
+        if (e.enhanced) {
+          const portal = g.stage?.late?.portals.gates.find((a) => a.ring.position.distanceTo(e.aim) < 12)
+          const point = portal?.dest ?? e.aim.clone().addScaledVector(dir, 9)
+          g.fields!.hostile(
+            e.body,
+            point,
+            new V().setComponent(i, -Math.sign(dir.getComponent(i)) || -1),
+            4,
+            skills.field.duration,
+          )
+        }
         e.special = time + Math.max(8, skills.field.cd * level.delay)
         break
       }
@@ -160,6 +171,25 @@ export class EnemyCombatSystem {
         break
       case 'dash':
       case 'charge':
+        if (e.enhanced && attack === 'dash') {
+          const spot = e.pos
+            .clone()
+            .addScaledVector(new V().crossVectors(e.up, direction), e.shots % 2 ? 2.8 : -2.8)
+          if (
+            m.perception.clear(e.pos, spot) &&
+            m.perception.clear(spot, e.aim) &&
+            !g.physics.collisions.solids.some((b) => b.distanceToPoint(spot) < e.radius) &&
+            !g.physics.world.bodies.some(
+              (b) => b.mass && b !== e.body && spot.distanceTo(b.position) < b.boundingRadius + e.radius,
+            )
+          ) {
+            g.advanced!.effects.flash(e.pos, 0xba74ff, 1)
+            e.pos.copy(spot)
+            e.body.position.set(spot.x, spot.y, spot.z)
+            e.body.previousPosition.copy(e.body.position)
+            e.body.aabbNeedsUpdate = true
+          }
+        }
         e.rush = time + (attack === 'dash' ? 0.52 : 0.9)
         e.recovery = e.rush + 0.48
         break
@@ -180,10 +210,11 @@ export class EnemyCombatSystem {
         break
       case 'slam':
       case 'pulse':
-        this.pulse(e, e.pos, attack === 'slam' ? 5 : 6)
+        this.pulse(e, e.pos, attack === 'slam' ? (e.enhanced ? 6.5 : 5) : 6)
         break
       default:
         this.shoot(e, attack)
+        if (e.enhanced && e.kind === 'Anchor') this.shoot(e, attack, e.shots % 2 ? 0.26 : -0.26)
     }
   }
   pulse(e: EnemyBase, point: V, r: number) {
@@ -213,7 +244,7 @@ export class EnemyCombatSystem {
           })
     g.advanced!.effects.flash(point, e.spec.color, r)
   }
-  shoot(e: EnemyBase, type: 'bolt' | 'orb') {
+  shoot(e: EnemyBase, type: 'bolt' | 'orb', offset = 0) {
     if (this.count >= this.m.limit * 2) return
     let s = this.pool.find((p) => !p.owner)
     if (!s) {
@@ -229,7 +260,7 @@ export class EnemyCombatSystem {
     s.model.visible = true
     s.model.material = s.gravity ? orb : bolt
     s.model.scale.setScalar(s.gravity ? 1.6 : 1)
-    s.velocity.copy(e.aim).sub(e.pos).normalize().multiplyScalar(cfg.speed)
+    s.velocity.copy(e.aim).sub(e.pos).normalize().applyAxisAngle(e.up, offset).multiplyScalar(cfg.speed)
     if (s.gravity)
       s.velocity.addScaledVector(this.m.g.physics.world.gravity, (-e.pos.distanceTo(e.aim) * 0.1) / cfg.speed)
     s.model.position.copy(e.pos)

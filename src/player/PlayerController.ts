@@ -138,7 +138,9 @@ export class PlayerController {
       if (!contact.enabled || (bi !== b && bj !== b)) continue
       const n = this.normal.copy(ni).multiplyScalar(bi === b ? -1 : 1)
       const support = n.dot(up)
-      const floor = !this.zero && support > 0.62 && this.v.dot(n) < 1
+      const other = bi === b ? bj : bi
+      const floor =
+        !this.zero && support > 0.62 && this.v.dot(n) - (other.type === 4 ? n.dot(other.velocity) : 0) < 1
       if (floor && support > best) {
         ground = true
         best = support

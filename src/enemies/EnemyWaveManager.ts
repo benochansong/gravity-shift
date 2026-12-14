@@ -46,8 +46,11 @@ export class EnemySpawnManager {
       if (kind === 'Anchor' && i === 1 && zone === 2) up.set(-1, 0, 0)
       if (kind === 'Anchor' && i === 2 && zone === 2) up.set(0, -1, 0)
       const axis = up.x ? 0 : up.y ? 1 : 2
-      const surface = axis === 1 ? (up.y > 0 ? 0 : 27) : -30 * up.getComponent(axis)
+      const large = g.stage?.zone.elite === 'GRAVITY CORE'
+      const surface =
+        axis === 1 ? (up.y > 0 ? 0 : large ? 40 : 27) : -(large ? 40 : 30) * up.getComponent(axis)
       p.setComponent(axis, surface + up.getComponent(axis) * (r + (kind === 'Drone' ? 4 : 0.04)))
+      if (g.stage?.zone.falling && up.y === 1) p.y = 16 + (i % 7)
       if (i === 0 && kind === 'Anchor' && anchor) {
         up.set(0, 1, 0)
         p.copy(anchor.center).addScaledVector(up, anchor.size.y * 0.5 + r + 0.04)

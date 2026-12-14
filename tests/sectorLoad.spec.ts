@@ -1,12 +1,19 @@
 import { test, expect } from '@playwright/test'
 import { fresh, checkpoint, key } from '../src/campaign/CampaignSaveSystem'
 test('campaign render samples with debris, physics, combat and JS heap', async ({ page }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   await page.goto('/')
   for (const [stage, zone] of [
+    [1, 1],
     [2, 2],
+    [3, 2],
     [4, 2],
     [5, 2],
+    [6, 1],
+    [7, 2],
+    [8, 4],
+    [9, 3],
+    [10, 3],
   ]) {
     const d = { ...fresh(), cp: checkpoint(stage, zone), open: stage, seen: [stage + '-' + zone] }
     await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(d)])

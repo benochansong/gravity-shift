@@ -67,6 +67,18 @@ export class EnemyController {
         .multiplyScalar(6)
         .add(e.pos)
     }
+    if (e.enhanced && e.kind === 'Drone') {
+      const danger = g.fields!.fields.find((f) => !f.hostile && f.center.distanceTo(e.pos) < f.radius + 4)
+      if (danger) {
+        e.plan = 'DODGE'
+        e.goal.copy(e.pos).sub(danger.center).normalize().multiplyScalar(7).add(e.pos)
+      } else if (e.shots && time < e.recovery + 0.5) {
+        e.plan = 'REPOSITION'
+        e.goal.copy(e.pos).addScaledVector(new V().crossVectors(e.forward, e.up), e.shots % 2 ? 6 : -6)
+      }
+    }
+    if (e.enhanced && e.kind === 'Reflector' && e.specialEnd > time)
+      e.shield.lerp(e.forward, 0.17).normalize()
     const air = e.kind === 'Drone' || e.state === 'ZERO_GRAVITY'
     if (m.mode === 2 || e.anchored || (e.attack && e.attack !== 'charge')) {
       e.steer.setScalar(0)
@@ -152,7 +164,7 @@ export class EnemyController {
         u.copy(e.gravity).normalize().negate()
         if (e.up.dot(u) < 0.998) {
           e.up.copy(u)
-          e.adapt = time + 0.28
+          e.adapt = time + (e.enhanced && e.kind === 'Soldier' ? 0.08 : 0.28)
           e.grounded = false
           e.path = []
           e.revision = -1
@@ -201,7 +213,7 @@ export class EnemyController {
     )
     if (e.anchored || m.mode === 2 || e.effects.lock > time) return
     if (rushing) {
-      const speed = e.kind === 'Assassin' ? skills.dash : 11
+      const speed = e.kind === 'Assassin' ? skills.dash * (e.enhanced ? 1.16 : 1) : 11
       v.copy(e.aim).sub(e.pos).normalize().multiplyScalar(speed)
       if (e.pos.distanceTo(e.aim) < 1) e.rush = 0
       b.velocity.set(v.x, v.y, v.z)

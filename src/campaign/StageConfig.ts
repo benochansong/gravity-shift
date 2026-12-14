@@ -32,6 +32,20 @@ export type Goal =
   | 'tower'
   | 'drift'
   | 'power'
+  | 'network'
+  | 'tune'
+  | 'ride'
+  | 'dock'
+  | 'reroute'
+  | 'portal'
+  | 'cargoGate'
+  | 'links'
+  | 'jammer'
+  | 'districts'
+  | 'forceSeal'
+  | 'spaceSeal'
+  | 'controlSeal'
+  | 'vacate'
 export interface Zone {
   name: string
   radio: string
@@ -42,7 +56,13 @@ export interface Zone {
   hazard?: 'fall' | 'press' | 'spin' | 'pulse'
   timer?: number
   vacuum?: boolean
-  elite?: 'IRON WARDEN' | 'SKY DEVOURER'
+  storm?: boolean
+  moving?: boolean
+  rebuild?: boolean
+  falling?: boolean
+  singularity?: boolean
+  jam?: boolean
+  elite?: 'IRON WARDEN' | 'SKY DEVOURER' | 'GRAVITY TITAN' | 'EVENT HORIZON' | 'GRAVITY CORE'
 }
 export interface StageConfig {
   id: number

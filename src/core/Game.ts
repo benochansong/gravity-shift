@@ -1,3 +1,4 @@
+import type { BossPort } from '../campaign/BossEncounter'
 import { CampaignManager } from '../campaign/CampaignManager'
 import { StageLoader } from '../campaign/StageLoader'
 import { read } from '../campaign/CampaignSaveSystem'
@@ -81,7 +82,7 @@ export class Game {
   paused = false
   target = -1
 
-  constructor() {
+  constructor(boss?: BossPort) {
     this.renderer.scene.add(this.player.model, this.wave, this.motion, this.shadows)
     if (this.lab) {
       this.player.bounds = { x: 24, y: 44, z: 54 }
@@ -173,7 +174,7 @@ export class Game {
       },
       options,
     )
-    if (this.stage) this.campaign = new CampaignManager(this, this.stage)
+    if (this.stage) this.campaign = new CampaignManager(this, this.stage, boss)
     this.draw(1, 0)
     this.loop.start()
   }
@@ -321,6 +322,7 @@ export class Game {
       this.input.consumeJump(),
       this.view.camera.quaternion,
     )
+    this.stage?.late?.arena.carry(this)
     this.battle?.before()
     this.enemies?.before()
     this.combat?.before()
@@ -338,6 +340,7 @@ export class Game {
       return
     }
     this.controller.after(player, physics)
+    this.stage?.late?.arena.after(this)
     this.fieldLab?.step(this)
     this.destruction?.end()
     this.enemies?.after()

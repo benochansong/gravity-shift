@@ -39,7 +39,7 @@
 }
 .story #spatial:not([hidden]) {
   display: block !important;
-  top: calc(var(--pad) + 195px);
+  top: calc(var(--pad) + 222px);
   left: var(--pad);
   right: auto;
   width: 226px;
@@ -60,7 +60,7 @@
 }
 @media (max-height: 720px) {
   .story #spatial:not([hidden]) {
-    top: 220px;
+    top: 282px;
     zoom: 0.8;
   }
 }
@@ -261,7 +261,7 @@
   pointer-events: auto;
   background: #030a18e6;
   text-align: center;
-  padding: 21vh 4vw 5vh;
+  padding: 12vh 4vw 5vh;
   overflow: auto;
 }
 #outcome h2 {

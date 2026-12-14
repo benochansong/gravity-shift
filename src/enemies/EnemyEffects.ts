@@ -159,7 +159,7 @@ export class EnemyEffects {
     s.bubble.visible = e.kind === 'Nullifier' && e.specialEnd > time
     if (s.bubble.visible) {
       s.bubble.position.copy(e.pos)
-      s.bubble.scale.setScalar(skills.jam.radius)
+      s.bubble.scale.setScalar(skills.jam.radius + (e.enhanced ? 2 : 0))
     }
     s.mark.visible = s.beam.visible = charging
     if (charging) {
@@ -173,7 +173,9 @@ export class EnemyEffects {
           : e.attack === 'pulse'
             ? 6
             : e.attack === 'slam'
-              ? 5
+              ? e.enhanced
+                ? 6.5
+                : 5
               : e.attack === 'strike'
                 ? 3
                 : e.attack === 'orb'
