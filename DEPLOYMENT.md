@@ -1,6 +1,6 @@
 # 정적 배포 안내
 
-[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)
+[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.1 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.1)
 
 표준 GitHub Pages 주소와 상대 경로를 사용한다. 자체 도메인과 DNS 설정은 변경하지 않았다.
 
@@ -21,6 +21,10 @@ npm run preview -- --host 127.0.0.1 --port 4173 --base /gravity-shift/ --strictP
 ## 로컬 패키지 검증
 
 Windows PowerShell 7에서 빌드와 검사를 마치고 `./tools/package.ps1`을 실행한다. 로컬 artifacts 폴더에 버전별 ZIP과 SHA-256 파일을 생성하고 내부 파일 18개의 해시를 원본과 대조한다. 기존 파일이 있으면 새 `-Suffix`를 지정한다. 패키지는 Git 추적에서 제외한다. 다시 압축하면 타임스탬프로 인해 ZIP 자체의 해시는 달라질 수 있다. 동일한 설치에서 빌드 재현성을 비교할 때는 압축을 푼 파일별 해시를 사용한다.
+
+## V1.0.1 배포 범위
+
+V1.0.1에는 웹 버전에 먼저 적용한 후원 버튼이 포함된다. GitHub Release의 ZIP과 SHA-256 파일을 한 쌍으로 사용한다. 태그와 Release를 발행해도 GitHub Pages와 itch.io의 실행 파일은 자동으로 교체되지 않는다.
 
 ## V1.0.0 공개 기록
 

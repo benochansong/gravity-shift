@@ -1,8 +1,10 @@
 # GRAVITY SHIFT — 중력의 반역자
 
-**[지금 플레이](https://benochansong.github.io/gravity-shift/) · [V1.0.0 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.0)**
+**[GitHub Pages에서 플레이](https://benochansong.github.io/gravity-shift/) · [itch.io에서 플레이](https://benochansong.itch.io/gravity-shift) · [V1.0.1 정식 Release](https://github.com/benochansong/gravity-shift/releases/tag/V1.0.1)**
 
-**V1.0.0 · Windows PC 브라우저용 싱글 플레이**　[시작하기](GAME_GUIDE.md) · [검증 결과](QA_REPORT.md) · [출시 판정](RELEASE_CHECKLIST.md)
+**V1.0.1 · Windows PC 브라우저용 싱글 플레이**　[시작하기](GAME_GUIDE.md) · [검증 결과](QA_REPORT.md) · [출시 판정](RELEASE_CHECKLIST.md)
+
+게임은 무료입니다. 메인 메뉴에서 **itch.io 후원하기**를 선택하면 [후원 페이지](https://benochansong.itch.io/gravity-shift/donate)가 새 탭에서 열립니다.
 
 중력의 방향을 바꾸고, 공간을 지배하며, 무너지는 세계를 무기로 활용하라.
 

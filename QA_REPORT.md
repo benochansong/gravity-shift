@@ -1,4 +1,14 @@
-# GRAVITY SHIFT · V1.0.0 QA
+# GRAVITY SHIFT · V1.0.1 QA
+
+2026-12-14 · Windows PC · 메인 메뉴 후원 버튼과 브라우저 회귀 검사
+
+- [후원 메뉴 테스트](tests/donation-menu.spec.ts) 2건을 통과했다. 한국어와 영어 표시, 390px 폭의 탭 4개, 방향키와 Enter, 별도 탭 열기, 기존 저장 보존 및 하위 메뉴 전환을 확인했다. 자동 검사에서는 후원 요청에 테스트 응답을 사용했다. 실제 결제는 수행하지 않았다.
+- [프로덕션 빌드 검사](docs/release/production-1.0.1.json)에서 Chrome, Edge, Firefox가 스테이지 카드 10개, 저장 내보내기와 가져오기, 재실행, 전체 화면, 포인터 잠금, 음향과 2단계 진입을 통과했다.
+- [탭 전환](docs/release/tabs-1.0.1.json)에서 Chrome과 Edge가 탭을 떠날 때 일시 정지하고 포인터 잠금을 해제한 뒤 복귀 시 게임을 재개했다.
+- [창 복귀 검사](docs/release/window-1.0.1.json)에서 Chrome과 Edge의 음향과 포인터 잠금이 복구됐다. 비교용 Windows WebKit에서는 메뉴가 표시됐으나 음향 및 포인터 잠금이 동작하지 않았다. Safari는 검증하지 않았다.
+- 전투 밸런스와 저장 형식은 변경하지 않았다. 보스전과 10분 연속 전투는 기존 V1.0.0 기록을 재검사했다.
+
+## V1.0.0 QA
 
 **GO · Windows PC 기술 출시 판정** · 2026-12-14 · 기준 커밋 82fb231
 

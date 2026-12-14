@@ -1,0 +1,27 @@
+{
+  "version": "1.0.1",
+  "results": [
+    {
+      "product": "Chrome/158.0.8127.108",
+      "locked": true,
+      "states": [
+        "hidden",
+        "visible"
+      ],
+      "paused": true,
+      "released": true,
+      "resumed": true
+    },
+    {
+      "product": "Edg/159.0.4402.55",
+      "locked": true,
+      "states": [
+        "hidden",
+        "visible"
+      ],
+      "paused": true,
+      "released": true,
+      "resumed": true
+    }
+  ]
+}

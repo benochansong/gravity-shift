@@ -1,0 +1,50 @@
+{
+  "version": "1.0.1",
+  "results": [
+    {
+      "channel": "chrome",
+      "errors": [],
+      "browser": "158.0.8127.108",
+      "cards": 10,
+      "startMs": 2538,
+      "lock": true,
+      "audio": "running",
+      "blurPaused": true,
+      "fullscreen": true,
+      "roundTrip": true,
+      "relaunchWithStorage": true,
+      "nextStageMs": 890,
+      "stage2": true
+    },
+    {
+      "channel": "msedge",
+      "errors": [],
+      "browser": "159.0.4402.55",
+      "cards": 10,
+      "startMs": 2232,
+      "lock": true,
+      "audio": "running",
+      "blurPaused": true,
+      "fullscreen": true,
+      "roundTrip": true,
+      "relaunchWithStorage": true,
+      "nextStageMs": 881,
+      "stage2": true
+    },
+    {
+      "channel": "firefox",
+      "errors": [],
+      "browser": "162.0",
+      "cards": 10,
+      "startMs": 2867,
+      "lock": true,
+      "audio": "running",
+      "blurPaused": true,
+      "fullscreen": true,
+      "roundTrip": true,
+      "relaunchWithStorage": true,
+      "nextStageMs": 2833,
+      "stage2": true
+    }
+  ]
+}
