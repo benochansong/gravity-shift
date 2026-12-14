@@ -9,6 +9,22 @@ import { fresh, read, save, key, selectStage, type CampaignProgress } from './Ca
 import { stages, levels, stageName } from './StageRegistry'
 import { logTypes } from './StageConfig'
 import { balance } from '../mastery/CombatBalanceConfig'
+
+function supportLink() {
+  const label = tr('itch.io 후원하기|Support on itch.io')
+  const hint = tr('선택 후원 · 새 탭에서 열기|Optional donation · Opens in a new tab')
+  return `<a class="support-link" href="https://benochansong.itch.io/gravity-shift/donate"
+    target="_blank" rel="noopener noreferrer" title="${hint}">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 21 3 12C-2 6 6-1 12 5 18-1 26 6 21 12Z"/>
+    </svg>
+    ${label}
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M2 14 14 2M4 2h10v10"/>
+    </svg>
+  </a>`
+}
+
 export function menu() {
   document.body.className = 'home'
   const root = document.createElement('section')
@@ -285,7 +301,9 @@ export function menu() {
                 '</section>',
             )
             .join('') +
-          '</div></div><div class="build-info">PC　 /　 V ' +
+          '</div></div>' +
+          supportLink() +
+          '<div class="build-info">PC　 /　 V ' +
           version +
           '　　 ↑ ↓　 /　 ENTER　 /　 ESC</div>'
         : '<div class="sub-menu"><button id="back">← MENU</button><h2>' +
@@ -380,8 +398,8 @@ export function menu() {
         tab = (tab + (e.key === 'ArrowLeft' ? 3 : 1)) % 4
         open()
       }
-      const items = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-cmd]:enabled'))
-      const k = items.indexOf(document.activeElement as HTMLButtonElement)
+      const items = Array.from(root.querySelectorAll<HTMLElement>('[data-cmd]:enabled, .support-link'))
+      const k = items.indexOf(document.activeElement as HTMLElement)
       items[k < 0 ? 0 : (k + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length].focus()
     }
   })

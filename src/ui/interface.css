@@ -112,7 +112,7 @@ button:disabled {
 }
 .home #campaign-menu .flight button[data-cmd]:is(:hover, :focus-visible):enabled,
 .home
-  #campaign-menu
+  #campaign-menu:not(:has(.support-link:is(:hover, :focus)))
   .flight:not(:has([data-cmd]:is(:hover, :focus)))
   .command-list
   button:enabled:first-of-type {
@@ -130,6 +130,34 @@ button:disabled {
   font-size: 0.86em;
   letter-spacing: 0.05em;
   opacity: 0.81;
+}
+.home #campaign-menu .support-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 16px 0 0;
+  padding: 10px 16px;
+  font-size: 14px;
+  letter-spacing: 0.035em;
+  background: var(--panel);
+  border-color: #9ddaf77a;
+}
+.support-link svg:first-child {
+  color: #ff8297;
+}
+.home #campaign-menu .support-link:is(:hover, :focus-visible) {
+  color: var(--ion);
+  background: #102c46;
+  border-color: var(--ion);
+}
+@media (min-width: 901px) {
+  .home #campaign-menu .support-link {
+    position: absolute;
+    top: 7vh;
+    right: 7vw;
+    margin: 0;
+  }
 }
 .build-info {
   margin-top: 4vh;

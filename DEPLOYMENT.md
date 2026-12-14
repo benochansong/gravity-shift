@@ -28,4 +28,5 @@ Windows PowerShell 7에서 빌드와 검사를 마치고 `./tools/package.ps1`�
 - 공개 ZIP은 1,691,540바이트, SHA-256은 `8aaee8e8e66fbe49b32cc13a715b922ef3e70d5436bdc81f0c7595bb86e7deee`이다. Windows에서 압축한 파일과 컨테이너 해시는 다르며 18개 내부 파일은 모두 일치한다.
 - [최초 워크플로](https://github.com/benochansong/gravity-shift/actions/runs/49279146175)의 빌드와 Release는 성공했다. Pages 최초 활성화 작업은 권한 문제로 실패해 [gh-pages 브랜치 배포](https://github.com/benochansong/gravity-shift/actions/runs/49279630583)를 사용했다. 공개 파일 18개를 배포본과 대조했다.
 - 배포 원본은 `gh-pages` 브랜치 루트다. 정적 빌드와 `.nojekyll`만 포함한다. main에 푸시해도 사이트가 교체되지 않는다. 별도 배포 승인 시에만 검증한 빌드로 gh-pages를 갱신한다. 문제가 있다면 이전 배포본으로 복원한다.
-- 후속 검증 워크플로는 V1.0.0의 태그, ZIP과 실제 사이트가 일치하는지 확인한다. 다음 버전 배포 시 새 버전의 정보로 검증 대상을 변경한다.
+- 후속 검증 워크플로는 V1.0.0 태그와 출시 ZIP의 해시를 확인하고, 실제 사이트의 파일 18개를 현재 `gh-pages` 브랜치와 대조한다.
+- itch.io 선택 후원 버튼은 출시 이후 웹 버전에 추가했다. GitHub Pages와 itch.io는 같은 빌드를 사용하며 최초 Release ZIP은 그대로 보존한다. 두 사이트에서 메인 메뉴의 후원 링크가 별도 탭으로 열리고 게임을 계속할 수 있는지 확인한다.

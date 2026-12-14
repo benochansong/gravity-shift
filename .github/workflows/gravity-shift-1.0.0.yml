@@ -16,7 +16,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       APP_ORIGIN: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
-      - name: Compare all live assets with the published archive
+      - name: Verify the original V1.0.0 release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -24,27 +24,17 @@ jobs:
           gh release download V1.0.0 -p 'gravity-shift-1.0.0.zip*'
           sha256sum -c gravity-shift-1.0.0.zip.sha256
           echo '8aaee8e8e66fbe49b32cc13a715b922ef3e70d5436bdc81f0c7595bb86e7deee  gravity-shift-1.0.0.zip' | sha256sum -c -
-          unzip -q gravity-shift-1.0.0.zip -d site
-          test "$(find site -type f | wc -l)" -eq 18
-          while read -r file; do
-            curl --retry 3 -fsS "$APP_ORIGIN${file#site/}" -o remote
-            cmp "$file" remote
-          done < <(find site -type f)
-  play-link:
-    needs: verify
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    env:
-      GH_REPO: ${{ github.repository }}
-      GH_TOKEN: ${{ github.token }}
-      APP_ORIGIN: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
-    steps:
-      - name: Link to the verified game from the release
+          unzip -tq gravity-shift-1.0.0.zip
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
+      - name: Compare live assets with the current Pages deployment
         run: |
-          gh release view V1.0.0 --json body --jq .body > current.md
-          if ! grep -Fq "$APP_ORIGIN" current.md; then
-            printf '**[지금 플레이 · Play in browser](%s)**\n\n' "$APP_ORIGIN" > linked.md
-            cat current.md >> linked.md
-            gh release edit V1.0.0 --notes-file linked.md
-          fi
+          git -C site ls-files -- ':!.nojekyll' > assets.txt
+          test "$(wc -l < assets.txt)" -eq 18
+          while IFS= read -r file; do
+            curl --retry 3 -fsS "$APP_ORIGIN$file" -o remote
+            cmp "site/$file" remote
+          done < assets.txt
